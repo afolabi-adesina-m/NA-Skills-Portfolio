@@ -6,7 +6,12 @@
 
   /* Keep the progress strip right under the top bar */
   var top = document.querySelector(".top");
-  function setTop() { if (top) document.documentElement.style.setProperty("--top-h", top.offsetHeight + "px"); }
+  var strip = document.querySelector(".sp-strip");
+  function setTop() {
+    var t = top ? top.offsetHeight : 0, s = strip ? strip.offsetHeight : 0;
+    if (top) document.documentElement.style.setProperty("--top-h", t + "px");
+    document.documentElement.style.setProperty("--stick-h", (t + s + 16) + "px");
+  }
   setTop();
   window.addEventListener("resize", setTop);
 
@@ -55,6 +60,22 @@
     try { localStorage.removeItem(KEY); } catch (e) {}
     update();
   });
+
+  /* Show a section at once when the menu jumps to it, then land again after late layout changes. */
+  function showSection(id) {
+    var sec = id && document.getElementById(id);
+    if (!sec) return;
+    Array.prototype.forEach.call(sec.querySelectorAll(".rv, .rvs"), function (el) { el.classList.add("in"); });
+  }
+  window.addEventListener("hashchange", function () { showSection(location.hash.slice(1)); });
+  if (location.hash) {
+    showSection(location.hash.slice(1));
+    window.addEventListener("load", function () {
+      setTop();
+      var sec = document.getElementById(location.hash.slice(1));
+      if (sec) sec.scrollIntoView({ behavior: "auto" });
+    });
+  }
 
   /* Reveals for study-only blocks (home.js covers labels, stats, task rows and headings). */
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;

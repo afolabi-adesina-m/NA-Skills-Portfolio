@@ -1,5 +1,9 @@
 /* CELPIP study hub: extends home.css (same shell, bands, labels, stats, buttons). */
-html { scroll-padding-top: 132px; }
+html { scroll-padding-top: var(--stick-h, 132px); }
+/* Land on the section label, not on the empty top padding of the band */
+section.band[id] { scroll-margin-top: -48px; }
+/* Shorter, blur-free reveals here, so a jump from the menu never lands on a blank, blurred screen */
+html.motion body.study .rv { filter: none; transition-duration: 0.5s; }
 body.study { background: var(--paper); }
 
 /* Hero: near-black, big type, no photo */
@@ -121,6 +125,7 @@ body.study { background: var(--paper); }
 .tpl-src { margin: 14px 0 0; font-size: 0.8rem; color: var(--ink-soft); }
 
 /* Mock test matrix */
+.mx-hint { display: none; margin: 0 0 8px; font-size: 0.8rem; color: var(--ink-soft); }
 .mx-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 .mx { width: 100%; border-collapse: collapse; min-width: 720px; }
 .mx th, .mx td { position: relative; padding: 12px 10px; text-align: center; border-bottom: 1px solid var(--line); }
@@ -136,7 +141,7 @@ body.study { background: var(--paper); }
 .visually-hidden { clip-path: inset(50%); }
 
 /* Reveal for study-only blocks */
-html.motion .rvs { opacity: 0; transform: translateY(24px); transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out); transition-delay: var(--rv-delay, 0s); }
+html.motion .rvs { opacity: 0; transform: translateY(24px); transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out); transition-delay: var(--rv-delay, 0s); }
 html.motion .rvs.in { opacity: 1; transform: none; }
 
 @media (max-width: 1080px) {
@@ -149,8 +154,11 @@ html.motion .rvs.in { opacity: 1; transform: none; }
   .clinic-grid, .tpl-grid { grid-template-columns: 1fr; }
   .sets { grid-template-columns: repeat(3, 1fr); }
 }
+@media (max-width: 760px) {
+  .mx-hint { display: block; }
+  .mx-wrap { background: linear-gradient(to left, rgba(16, 24, 32, 0.08), transparent 24px) right / 24px 100% no-repeat, #fff; }
+}
 @media (max-width: 600px) {
-  html { scroll-padding-top: 120px; }
   .steps, .plan { grid-template-columns: 1fr; }
   .sets { grid-template-columns: repeat(2, 1fr); }
   .todo { grid-template-columns: 1fr; gap: 4px; padding: 14px 16px; }
