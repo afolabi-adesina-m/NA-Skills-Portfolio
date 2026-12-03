@@ -123,6 +123,21 @@ body.study { background: var(--paper); }
 .tpl li { padding: 4px 0; }
 .tpl li::marker { color: var(--sap); font-weight: 700; }
 .tpl-src { margin: 14px 0 0; font-size: 0.8rem; color: var(--ink-soft); }
+.tpl-wide { grid-column: 1 / -1; }
+.tpl-src a, .tips-src a, .note a { color: var(--sap); }
+
+/* Coach tips, one list per skill */
+.tips { margin: 28px 0 0; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--sap); border-radius: 10px; padding: 0 22px; }
+.tips summary { cursor: pointer; padding: 16px 0; font-weight: 700; font-size: 1.05rem; }
+.tips summary:focus-visible { outline: 3px solid var(--sap-light); outline-offset: 2px; }
+.tips ul { margin: 0; padding-left: 20px; }
+.tips li { padding: 5px 0; line-height: 1.5; }
+.tips li::marker { color: var(--sap); }
+.tips-src { margin: 12px 0 18px; font-size: 0.8rem; color: var(--ink-soft); }
+.band-dark .tips { background: var(--dark-2); border-color: var(--line-dark); border-left-color: var(--sap-light); }
+.band-dark .tips li { color: #e1e7ec; }
+.band-dark .tips li::marker, .band-dark .tips-src a { color: var(--sap-light); }
+.band-dark .tips-src { color: #9aa7b3; }
 
 /* Mock test matrix */
 .mx-hint { display: none; margin: 0 0 8px; font-size: 0.8rem; color: var(--ink-soft); }
