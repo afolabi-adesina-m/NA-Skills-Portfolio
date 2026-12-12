@@ -18,10 +18,10 @@ Content, games, the draft checker, the calendar, the phrase bank and saved progr
 * **Writing 1 and 2** reuse the existing prompts, Lessons 1 to 3, Grammar lesson, Baby Steps, timed drafts and CLB estimates.
 * **Speaking 1 to 8**: prep and speaking timers with the real time limits, two or three practice prompts per task, a self check list and a 1 to 5 self rating.
 * **Listening and Reading**: two short original drills each. The listening drill reads a script aloud once with the device voice (Web Speech API), with a notes pad (three columns for viewpoint drills), then shows the questions.
-* **Tips** are paraphrased from free videos by HZad Education - Coaching Central on YouTube, each tip tagged with its video. They are one coach's advice, not official CELPIP rules. The Credits box lists the channel and popular videos.
+* **Tips** are paraphrased from free YouTube videos by HZad Education - Coaching Central, E2 CELPIP, Teacher Mike (ExpressPrep), CareerAxis and Phoenix Celpip. Each tip is tagged with its channel and video. They are coaches' advice, not official CELPIP rules, and coaches do not always agree (the tips say so where it matters). A tip with no video tag is a study habit written for this app. The Credits box lists the channels and videos used on that page, plus popular HZad videos. Sources live in `sections-data.js` (`TIP_SOURCES` and `CHANNELS`); a source with no `ch` field counts as HZad. December 2026 added about 85 tips from 19 videos.
 * New files: `sections-data.js` (lessons, tips, prompts, drills, credits) and `sections.js` (menu and section pages). New routes: `#/menu`, `#/menu/<skill>`, `#/section/<id>/<tab>`.
 * New saved fields in the same `celpip-coach-v4` key: `sections` (practice log and lesson flag per section) and `sectionLast`. Nothing existing is renamed.
-* Service worker cache is now `celpip-email-coach-v7`.
+* Service worker cache is now `celpip-email-coach-v8` (it was v7 until the December 2026 tips update).
 
 ## How it is laid out
 
@@ -77,10 +77,10 @@ icons/          app icons
 
 ## Offline cache and updates
 
-* `sw.js` uses cache `celpip-email-coach-v7`, scope `./` (only the celpip folder).
+* `sw.js` uses cache `celpip-email-coach-v8`, scope `./` (only the celpip folder).
 * It calls `skipWaiting()` and `clients.claim()`, and removes older `celpip-email-coach-*` caches.
 * Files come cache-first, so HTML, CSS and JS always match one version.
-* **To ship a change:** edit the files, then bump `CACHE` in `sw.js` (for example to `celpip-email-coach-v8`).
+* **To ship a change:** edit the files, then bump `CACHE` in `sw.js` (for example to `celpip-email-coach-v9`).
   Open pages will show "Update available, tap to refresh".
 * The first visit after a new cache goes live may still show the previous version for one load while the new worker installs. The next load is current.
 
