@@ -629,6 +629,7 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 }
 .src-chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .src-chip .ico { width: 0.875rem; height: 0.875rem; flex-shrink: 0; }
+.src-chip .src-ch { font-weight: 800; }
 .src-own { display: inline-block; margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-2); }
 .credits summary { font-weight: 700; cursor: pointer; min-height: 2rem; }
 .credits a, .msg-strip a { color: var(--brand-text); }

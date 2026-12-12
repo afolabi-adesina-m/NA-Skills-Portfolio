@@ -195,17 +195,28 @@ const Sections = (() => {
   }
 
   /* ---------- Tips ---------- */
+  /* A tip source names its channel in `ch`. HZad Education is the default, so older entries need no `ch`. */
+  const chanOf = (srcKey) => CHANNELS[(TIP_SOURCES[srcKey] && TIP_SOURCES[srcKey].ch) || "hzad"];
+  const chanLink = (c) => `<a href="${c.url}" target="_blank" rel="noopener noreferrer">${esc(c.name)}</a>`;
   function tipsTab() {
     const s = cur.s;
     const used = [...new Set(s.tips.filter((t) => t.src).map((t) => t.src))];
+    const chans = [...new Set(used.map(chanOf))];
+    const chanText = chans.length > 1
+      ? `${chans.slice(0, -1).map(chanLink).join(", ")} and ${chanLink(chans[chans.length - 1])}`
+      : chans.map(chanLink).join("");
     $("sec-body").innerHTML = `
-      ${UI.strip("info", `Many tips here are paraphrased from free videos by <a href="${CHANNEL.url}" target="_blank" rel="noopener noreferrer">${esc(CHANNEL.name)}</a> on YouTube. They are one coach's advice, not official CELPIP rules. Tap a video tag to watch the source.`)}
-      <ul class="tip-list">${s.tips.map((t, i) => `<li class="panel tip"><span class="tip-n">${i + 1}</span><div class="tip-main"><p>${esc(t.t)}</p>
-        ${t.src ? `<a class="src-chip" href="${ytUrl(TIP_SOURCES[t.src].id)}" target="_blank" rel="noopener noreferrer" aria-label="Open video: ${esc(TIP_SOURCES[t.src].title)}">${UI.icon("external")}<span>${esc(TIP_SOURCES[t.src].title)}</span></a>` : `<span class="src-own">Study habit, not from the channel</span>`}</div></li>`).join("")}</ul>
+      ${UI.strip("info", `Many tips here are paraphrased from free YouTube videos by ${chanText || "several coaches"}. They are coaches' advice, not official CELPIP rules, and coaches do not always agree. Tap a video tag to watch the source.`)}
+      <ul class="tip-list">${s.tips.map((t, i) => {
+        const src = t.src ? TIP_SOURCES[t.src] : null;
+        const chan = t.src ? chanOf(t.src) : null;
+        return `<li class="panel tip"><span class="tip-n">${i + 1}</span><div class="tip-main"><p>${esc(t.t)}</p>
+        ${src ? `<a class="src-chip" href="${ytUrl(src.id)}" target="_blank" rel="noopener noreferrer" aria-label="Open video by ${esc(chan.name)}: ${esc(src.title)}">${UI.icon("external")}<span><b class="src-ch">${esc(chan.short)}</b> · ${esc(src.title)}</span></a>` : `<span class="src-own">Study habit, not from a video</span>`}</div></li>`;
+      }).join("")}</ul>
       <details class="panel credits"><summary>Credits and more videos</summary>
-        <p>Channel: <a href="${CHANNEL.url}" target="_blank" rel="noopener noreferrer">${esc(CHANNEL.name)}</a>. The channel also sells a paid course. This app does not use or copy any of it.</p>
-        ${used.length ? `<p class="panel-eyebrow">Videos used on this page</p><ul class="credit-list">${used.map((k) => `<li><a href="${ytUrl(TIP_SOURCES[k].id)}" target="_blank" rel="noopener noreferrer">${esc(TIP_SOURCES[k].title)}</a></li>`).join("")}</ul>` : ""}
-        <p class="panel-eyebrow">Popular on the channel</p>
+        ${chans.length ? `<p>Channels used on this page: ${chanText}. Some of these channels also sell courses or books. This app does not use or copy any of that paid material.</p>` : ""}
+        ${used.length ? `<p class="panel-eyebrow">Videos used on this page</p><ul class="credit-list">${used.map((k) => `<li><a href="${ytUrl(TIP_SOURCES[k].id)}" target="_blank" rel="noopener noreferrer">${esc(TIP_SOURCES[k].title)}</a> <span class="muted">${esc(chanOf(k).short)}</span></li>`).join("")}</ul>` : ""}
+        <p class="panel-eyebrow">Popular on ${esc(CHANNELS.hzad.short)}</p>
         <ul class="credit-list">${CHANNEL_POPULAR.map((v) => `<li><a href="${ytUrl(v.id)}" target="_blank" rel="noopener noreferrer">${esc(v.title)}</a> <span class="muted">${v.views} views</span></li>`).join("")}</ul>
       </details>`;
     UI.setFooter([
