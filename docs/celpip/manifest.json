@@ -1,7 +1,7 @@
 {
   "name": "CELPIP Coach",
   "short_name": "CELPIP Coach",
-  "description": "Personal CELPIP Writing practice · Task 1 and Task 2 · CLB 10",
+  "description": "Personal CELPIP practice · Listening, Reading, Writing and Speaking · target CLB 12",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

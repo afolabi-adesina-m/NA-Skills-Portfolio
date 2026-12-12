@@ -1,6 +1,7 @@
 /**
- * CELPIP Coach v7 · core: state + migration (unchanged from v4), router, launchpad, dynamic pages,
+ * CELPIP Coach v8 · core: state + migration, router, launchpad, dynamic pages,
  * list report + object page for prompts, timed writer, review, phrase bank, plan, settings, PWA.
+ * 18-day plan, 2026-12-12 through 2026-12-29, target CLB 12. CELPIP General test 2026-12-30.
  * Personal use · localStorage only · no backend · vanilla JS
  */
 "use strict";
@@ -18,6 +19,41 @@ function iso(d) {
 function todayISO() { return iso(new Date()); }
 function fromISO(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
 function addDays(s, n) { const d = fromISO(s); d.setDate(d.getDate() + n); return iso(d); }
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function fmtLong(s) {
+  const d = fromISO(s);
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+}
+function fmtMed(s) {
+  const d = fromISO(s);
+  return `${MONTHS_SHORT[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+}
+function fmtDay(s) {
+  const d = fromISO(s);
+  return `${MONTHS_SHORT[d.getMonth()]} ${d.getDate()}`;
+}
+function planRangeLabel() {
+  const a = fromISO(LEARNER.challengeStart);
+  const b = fromISO(LEARNER.challengeEnd);
+  if (a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()) {
+    return `${MONTHS_SHORT[a.getMonth()]} ${a.getDate()} to ${b.getDate()}, ${b.getFullYear()}`;
+  }
+  if (a.getFullYear() === b.getFullYear()) {
+    return `${MONTHS_SHORT[a.getMonth()]} ${a.getDate()} to ${MONTHS_SHORT[b.getMonth()]} ${b.getDate()}, ${b.getFullYear()}`;
+  }
+  return `${fmtMed(LEARNER.challengeStart)} to ${fmtMed(LEARNER.challengeEnd)}`;
+}
+function daysBetween(aIso, bIso) {
+  return Math.round((fromISO(bIso) - fromISO(aIso)) / 86400000);
+}
+function testCountdownLabel() {
+  const n = daysBetween(todayISO(), LEARNER.testDate);
+  if (n > 1) return `${n} days to the test`;
+  if (n === 1) return "1 day to the test";
+  if (n === 0) return "Test day";
+  return "Test date has passed";
+}
 /* v1 to v3 wrote dates as "2026-10-5" (no zero padding) */
 function normalizeDate(s) {
   if (!s || typeof s !== "string") return null;
@@ -63,6 +99,9 @@ function defaultState() {
     // v7 fields
     sections: {},
     sectionLast: null,
+    // v8: which study plan these completion flags belong to. Older flags are moved to planArchive.
+    activePlan: null,
+    planArchive: [],
   };
 }
 
@@ -90,31 +129,56 @@ function migrateLegacy(old, key) {
   return s;
 }
 
+/* Current plan id. Completions saved under an older id stay in planArchive and do not count here. */
+const CURRENT_PLAN_ID = "clb12-18-2026-12";
+
+function applyPlanMigration(s) {
+  if (s.activePlan === CURRENT_PLAN_ID) return false;
+  const done = s.challengeDone && typeof s.challengeDone === "object" ? s.challengeDone : {};
+  const keys = Object.keys(done).filter((k) => done[k]);
+  if (!Array.isArray(s.planArchive)) s.planArchive = [];
+  if (keys.length) {
+    s.planArchive.push({
+      id: s.activePlan || "previous-plan",
+      challengeDone: Object.fromEntries(keys.map((k) => [k, true])),
+    });
+  }
+  s.challengeDone = {};
+  s.activePlan = CURRENT_PLAN_ID;
+  s.challengeSeeded = true;
+  return true;
+}
+
 function loadState() {
+  let s = null;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       const base = defaultState();
-      return {
+      s = {
         ...base,
         ...parsed,
         lessonsTouched: { ...base.lessonsTouched, ...(parsed.lessonsTouched || {}) },
         settings: { ...base.settings, ...(parsed.settings || {}) },
+        planArchive: Array.isArray(parsed.planArchive) ? parsed.planArchive : [],
+        challengeDone: parsed.challengeDone && typeof parsed.challengeDone === "object" ? parsed.challengeDone : {},
       };
-    }
-    for (const key of LEGACY_KEYS) {
-      const old = localStorage.getItem(key);
-      if (old) {
-        const s = migrateLegacy(JSON.parse(old), key);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); // legacy key is left untouched as a backup
-        return s;
+    } else {
+      for (const key of LEGACY_KEYS) {
+        const old = localStorage.getItem(key);
+        if (old) {
+          s = migrateLegacy(JSON.parse(old), key);
+          break;
+        }
       }
     }
   } catch (e) {
     console.warn("Could not read saved progress", e);
   }
-  return defaultState();
+  if (!s) s = defaultState();
+  if (applyPlanMigration(s)) saveState(s);
+  return s;
 }
 
 function saveState(s) {
@@ -122,13 +186,6 @@ function saveState(s) {
 }
 
 let state = loadState();
-
-/* Seed Day 1 as done: the baseline email was written on Oct 5 */
-if (!state.challengeSeeded) {
-  state.challengeDone[LEARNER.challengeStart] = true;
-  state.challengeSeeded = true;
-  saveState(state);
-}
 
 /* ---------- Streak ---------- */
 function bumpStreak() {
@@ -160,60 +217,180 @@ function computeStreak() {
   return n;
 }
 
-/* ---------- 30-day challenge ---------- */
-const BASELINE = [
-  { label: "Baseline: Writing", plan: "Your Day 1 email to the building manager about the heating vents and dishwasher. Done! It scored about CLB 8 to 9, and your watch list came from it.", act: { t: "prompt", id: "t1-heat", type: "t1" }, cta: "Open the heating prompt" },
-  { label: "Baseline: Speaking", plan: "Record yourself answering one CELPIP speaking task on your phone (outside this app). Then do the Daily Brain Warm-up.", act: { t: "warmup" }, cta: "Start warm-up" },
-  { label: "Baseline: Reading", plan: "Do one CELPIP reading practice set (outside this app). Then flip through 10 phrase cards.", act: { t: "phrases" }, cta: "Open phrase cards" },
-  { label: "Baseline: Listening", plan: "Do one CELPIP listening practice set (outside this app). Then play Connector Rush.", act: { t: "game", id: "connect" }, cta: "Play Connector Rush" },
+/* ---------- 18-day plan: build, timed drills, mocks, then a light review ---------- */
+const PHASE_NAME = { build: "Build", drill: "Timed drill", mock: "Full mock", review: "Light review" };
+const PLAN_DAYS = [
+  {
+    phase: "build", tag: "All",
+    label: "Diagnostic across Listening, Reading, Writing and Speaking",
+    tile: "Task 1 heating email, plus Listening, Reading and Speaking",
+    plan: "Build day. Start with the Daily Warm-up, then do the Writing task: Task 1, Heating and dishwasher, as a diagnostic (timer on if you want). Do one Listening drill and one Reading drill. Record Speaking Task 1, Giving Advice, with the real prep and speaking times. Star a few phrase-bank cards you want for CLB 12.",
+    act: { t: "prompt", id: "t1-heat", type: "t1" }, cta: "Start Task 1",
+    prompts: [{ type: "t1", id: "t1-heat" }],
+  },
+  {
+    phase: "build", tag: "Read",
+    label: "Reading diagnostic and a Task 2 survey",
+    tile: "Task 2 transit survey, plus Reading, Listening and Speaking",
+    plan: "Build day. Writing: Task 2, Oakville transit or parking, without rushing. Then do one Reading drill, one Listening drill (hear the audio once), and Speaking Task 2, Personal Experience. Note which skill felt weakest.",
+    act: { t: "prompt", id: "t2-transit", type: "t2" }, cta: "Start Task 2",
+    prompts: [{ type: "t2", id: "t2-transit" }],
+  },
+  {
+    phase: "build", tag: "Write",
+    label: "Tone lesson, then a new email",
+    tile: "Task 1 co-op email, plus Listening, Reading and Speaking",
+    plan: "Build day. Skim Lesson 2 on tone, then do the Writing task: Task 1, Co-op deadline extension. Follow with one Listening drill, one Reading drill, and Speaking Task 3, Describing a Scene.",
+    act: { t: "prompt", id: "t1-coop", type: "t1" }, cta: "Start Task 1",
+    prompts: [{ type: "t1", id: "t1-coop" }],
+  },
+  {
+    phase: "build", tag: "Speak",
+    label: "Speaking predictions and a thank-you email",
+    tile: "Task 1 recruiter email, plus Speaking, Listening and Reading",
+    plan: "Build day. Writing: Task 1, Recruiter thank-you and next steps. Do Speaking Task 4, Making Predictions, on the real timer. Add one Listening drill and one Reading drill, and star any new phrases you want to reuse.",
+    act: { t: "prompt", id: "t1-recruiter", type: "t1" }, cta: "Start Task 1",
+    prompts: [{ type: "t1", id: "t1-recruiter" }],
+  },
+  {
+    phase: "build", tag: "Write",
+    label: "Timed survey plus Listening and Speaking",
+    tile: "Timed Task 2 remote-work survey, plus all four skills",
+    plan: "Build day. Timed Writing: Task 2, Work from home or office, at 26 minutes. Then one Listening drill with the audio played once, one Reading drill, and Speaking Task 5, Comparing and Persuading.",
+    act: { t: "prompt", id: "t2-remote", type: "t2" }, cta: "Start Task 2",
+    prompts: [{ type: "t2", id: "t2-remote" }],
+  },
+  {
+    phase: "build", tag: "All",
+    label: "Finish the diagnostic sweep",
+    tile: "Task 1 reference email, plus Listening, Reading and Speaking",
+    plan: "Last build day. Writing: Task 1, Reference request to your former manager. Do Speaking Task 6, Difficult Situation, one Listening drill and one Reading drill. Note the skill that felt weakest. That is the drill focus for the next stretch.",
+    act: { t: "prompt", id: "t1-reference", type: "t1" }, cta: "Start Task 1",
+    prompts: [{ type: "t1", id: "t1-reference" }],
+  },
+  {
+    phase: "drill", tag: "Time",
+    label: "Timed email and weak-skill drills",
+    tile: "Timed Task 1 GO Train email, plus Listening, Reading and Speaking",
+    plan: "Drill day. Timed Writing: Task 1, GO Train delay, 27 minutes. Then a timed Listening drill and a timed Reading drill. Speaking Task 7, Expressing Opinions, with the full prep and speaking times. If Writing was the weak skill, fix the checker flags before you stop.",
+    act: { t: "prompt", id: "t1-go", type: "t1" }, cta: "Start timed Task 1",
+    prompts: [{ type: "t1", id: "t1-go" }],
+  },
+  {
+    phase: "drill", tag: "Time",
+    label: "Timed survey and the last new speaking task",
+    tile: "Timed Task 2 co-op survey, plus Speaking, Listening and Reading",
+    plan: "Drill day. Timed Writing: Task 2, Should Sheridan require co-op, 26 minutes. Speaking Task 8, Unusual Situation, on the clock. One timed Listening drill and one timed Reading drill. Note the question types you miss.",
+    act: { t: "prompt", id: "t2-coop", type: "t2" }, cta: "Start timed Task 2",
+    prompts: [{ type: "t2", id: "t2-coop" }],
+  },
+  {
+    phase: "drill", tag: "Weak",
+    label: "Timed email, then your weakest skill",
+    tile: "Timed Task 1 rent email, then drill the weak skill",
+    plan: "Drill day. Timed Writing: Task 1, Rent increase notice, 27 minutes. Spend the next block on your weakest skill. If it is Listening or Reading, repeat the drill you missed. If it is Speaking, redo Speaking Task 1 on the timer. If it is Writing, open your lowest estimate and repair it. Still touch the other skills with one short drill each so Listening, Reading, Writing and Speaking all appear today.",
+    act: { t: "prompt", id: "t1-rent", type: "t1" }, cta: "Start timed Task 1",
+    prompts: [{ type: "t1", id: "t1-rent" }],
+  },
+  {
+    phase: "drill", tag: "Time",
+    label: "Timed email, viewpoint listening, comparison speaking",
+    tile: "Timed Task 1 noise email, plus Listening, Reading and Speaking",
+    plan: "Drill day. Timed Writing: Task 1, Noisy upstairs neighbour, 27 minutes. Listening: a viewpoint drill, notes while you listen, audio once. Reading: one passage, answers only after you finish. Speaking Task 5 again, timed, with a clearer comparison.",
+    act: { t: "prompt", id: "t1-noise", type: "t1" }, cta: "Start timed Task 1",
+    prompts: [{ type: "t1", id: "t1-noise" }],
+  },
+  {
+    phase: "drill", tag: "Time",
+    label: "Timed survey under test conditions",
+    tile: "Timed Task 2 community centre, plus Listening, Reading and Speaking",
+    plan: "Drill day. Timed Writing: Task 2, Community centre funding, 26 minutes. Listening drill with the audio once and no replay. One Reading drill. Speaking Task 7, full prep and speaking times.",
+    act: { t: "prompt", id: "t2-centre", type: "t2" }, cta: "Start timed Task 2",
+    prompts: [{ type: "t2", id: "t2-centre" }],
+  },
+  {
+    phase: "drill", tag: "Time",
+    label: "Timed email and a watch-list pass",
+    tile: "Timed Task 1 reschedule email, plus Reading, Listening and Speaking",
+    plan: "Drill day. Timed Writing: Task 1, Reschedule an interview, 27 minutes. One Reading drill, then one Listening drill. Speaking Task 6 on the timer. Compare this email with your best earlier draft and fix one habit from the watch list.",
+    act: { t: "prompt", id: "t1-reschedule", type: "t1" }, cta: "Start timed Task 1",
+    prompts: [{ type: "t1", id: "t1-reschedule" }],
+  },
+  {
+    phase: "drill", tag: "Both",
+    label: "Two timed writing tasks, then short drills",
+    tile: "Timed Task 1 gym email and Task 2 party room",
+    plan: "Drill day. Two timed Writing tasks back to back: Task 1, Cancel a gym membership (27 minutes), then Task 2, Building party room makeover (26 minutes). After that, one short Listening drill, one short Reading drill, and the Speaking task you rated lowest.",
+    act: { t: "prompt", id: "t1-gym", type: "t1" }, cta: "Start timed Task 1",
+    prompts: [{ type: "t1", id: "t1-gym" }, { type: "t2", id: "t2-room" }],
+  },
+  {
+    phase: "mock", tag: "Mock",
+    label: "Mock writing block, then Listening",
+    tile: "Mock Task 1 and Task 2 back to back, then Listening",
+    plan: "Full mock. Timed Writing with no break: Task 1, Research assistant opportunity (27 minutes), then Task 2, Company training budget (26 minutes). Then one Listening drill, audio once, as on test day. Speaking: Task 2 for one timed answer so your voice stays ready. Reading: one short passage only.",
+    act: { t: "prompt", id: "t1-professor", type: "t1" }, cta: "Start mock writing",
+    prompts: [{ type: "t1", id: "t1-professor" }, { type: "t2", id: "t2-training" }],
+  },
+  {
+    phase: "mock", tag: "Mock",
+    label: "Mock Listening and Reading, then one email",
+    tile: "Listening and Reading mock, then the Niagara email",
+    plan: "Full mock. Listening: work the section practice straight through, audio once. Reading: do the drills timed. Then timed Writing, Task 1, Recommend a Niagara weekend, 27 minutes, informal tone. Finish with Speaking Task 3 on the timer. No second writing task.",
+    act: { t: "section", id: "listening", tab: "practice" }, cta: "Start Listening mock",
+    prompts: [{ type: "t1", id: "t1-niagara" }],
+  },
+  {
+    phase: "mock", tag: "Mock",
+    label: "Speaking mock and the last new email",
+    tile: "Speaking mock, then Task 1 ServiceOntario",
+    plan: "Full mock. Speaking Tasks 4, 5 and 8 back to back with the real timers. Then the last new Writing prompt: Task 1, ServiceOntario card delay, 27 minutes. Close with one Listening drill and one Reading drill so every skill is on the clock.",
+    act: { t: "section", id: "speaking4", tab: "practice" }, cta: "Start Speaking mock",
+    prompts: [{ type: "t1", id: "t1-serviceontario" }],
+  },
+  {
+    phase: "mock", tag: "Mock",
+    label: "Dress rehearsal across all four skills",
+    tile: "Full mock: weakest Writing, plus Listening, Reading and Speaking",
+    plan: "Dress rehearsal. Timed Writing: your weakest Task 1 and one Task 2, back to back. Then a Listening drill and a Reading drill, each once only. Speaking: two tasks you have not rated highly, with full timers. Stop when Listening, Reading, Writing and Speaking are done. No new prompts.",
+    act: { t: "weakest" }, cta: "Redo weakest writing",
+    prompts: [],
+  },
+  {
+    phase: "review", tag: "Rest",
+    label: "Light review only",
+    tile: "Light review only. No timed writing. Test is next.",
+    plan: "Light review only. No new timed Writing and no full mock. Skim starred phrase-bank cards and read the watch list once. Listening or Speaking: replay one short prompt only if you want the sound in your ear. Reading: glance at one earlier mistake, then close it. Rest. Your CELPIP General test is next. Target CLB 12 in all four skills.",
+    act: { t: "phrases" }, cta: "Open phrase bank",
+    prompts: [],
+  },
 ];
-const PRACTICE = [
-  { plan: "Lesson 2: Tone and Grammar. Fix the threats and you/your mistakes from Day 1.", act: { t: "lesson", n: 2 } },
-  { plan: "Rewrite your Day 1 heating email using the 5 bites. Then compare with the model answer.", act: { t: "prompt", id: "t1-heat", type: "t1" } },
-  { plan: "Task 1: Co-op deadline extension.", act: { t: "prompt", id: "t1-coop", type: "t1" } },
-  { plan: "Task 2: Oakville transit or parking. Use the planner first.", act: { t: "prompt", id: "t2-transit", type: "t2" } },
-  { plan: "Error Hunt, then Lesson 1: Fill the Gaps.", act: { t: "game", id: "errors" } },
-  { plan: "Task 1: Recruiter thank-you and next steps.", act: { t: "prompt", id: "t1-recruiter", type: "t1" } },
-  { plan: "Task 1: Reference request to your former manager.", act: { t: "prompt", id: "t1-reference", type: "t1" } },
-  { plan: "Task 2: Work from home or office?", act: { t: "prompt", id: "t2-remote", type: "t2" } },
-  { plan: "Task 1: GO Train delay made you late.", act: { t: "prompt", id: "t1-go", type: "t1" } },
-  { plan: "Brain Warm-up plus phrase bank review. Star 5 favourites.", act: { t: "warmup" } },
-  { plan: "Task 1: Rent increase notice.", act: { t: "prompt", id: "t1-rent", type: "t1" } },
-  { plan: "Task 2: Should Sheridan require co-op?", act: { t: "prompt", id: "t2-coop", type: "t2" } },
-  { plan: "Task 1: Noisy upstairs neighbour.", act: { t: "prompt", id: "t1-noise", type: "t1" } },
-  { plan: "Task 1: Reschedule an interview.", act: { t: "prompt", id: "t1-reschedule", type: "t1" } },
-  { plan: "Task 2: Community centre funding.", act: { t: "prompt", id: "t2-centre", type: "t2" } },
-  { plan: "Brain Warm-up plus Sandwich Sort.", act: { t: "game", id: "sandwich" } },
-  { plan: "Task 1: Cancel a gym membership.", act: { t: "prompt", id: "t1-gym", type: "t1" } },
-  { plan: "Task 1: Research assistant opportunity.", act: { t: "prompt", id: "t1-professor", type: "t1" } },
-  { plan: "Task 2: Building party room makeover.", act: { t: "prompt", id: "t2-room", type: "t2" } },
-  { plan: "Task 1: Recommend a Niagara weekend (informal tone).", act: { t: "prompt", id: "t1-niagara", type: "t1" } },
-  { plan: "Task 1: ServiceOntario card delay.", act: { t: "prompt", id: "t1-serviceontario", type: "t1" } },
-  { plan: "Task 2: Company training budget.", act: { t: "prompt", id: "t2-training", type: "t2" } },
-  { plan: "Lesson 3: Full timed draft, 27 minutes, no breaks.", act: { t: "lesson", n: 3 } },
-  { plan: "Watch list review, then Error Hunt. Aim for a perfect round.", act: { t: "game", id: "errors" } },
-  { plan: "Redo your weakest prompt from the writing history.", act: { t: "weakest" } },
-  { plan: "Mock test: one Task 1 and one Task 2 back to back. You are ready!", act: { t: "mock" } },
-];
-const CHALLENGE = (() => {
-  const days = [];
-  for (let i = 0; i < 30; i++) {
-    const date = addDays(LEARNER.challengeStart, i);
-    if (i < 4) days.push({ n: i + 1, date, base: true, label: BASELINE[i].label, plan: BASELINE[i].plan, act: BASELINE[i].act, cta: BASELINE[i].cta });
-    else days.push({ n: i + 1, date, base: false, label: "Practice", plan: PRACTICE[i - 4].plan, act: PRACTICE[i - 4].act, cta: "Start" });
-  }
-  return days;
-})();
+const CHALLENGE = PLAN_DAYS.map((d, i) => ({ n: i + 1, date: addDays(LEARNER.challengeStart, i), ...d }));
+function planTitle() { return `${CHALLENGE.length}-Day Plan`; }
 function challengeDoneCount() { return CHALLENGE.filter((d) => state.challengeDone[d.date]).length; }
 function todayChallenge() { return CHALLENGE.find((d) => d.date === todayISO()) || null; }
+function alsoLine(d) {
+  const primary = d.act && d.act.t === "prompt" ? d.act.id : null;
+  const rest = (d.prompts || []).filter((p) => p.id !== primary);
+  if (!rest.length) return "";
+  const names = rest.map((p) => {
+    const prompt = findPrompt(p.type, p.id);
+    return `${p.type === "t2" ? "Task 2" : "Task 1"}: ${prompt ? prompt.title : p.id}`;
+  });
+  return `Also write today: ${names.join("; ")}.`;
+}
 
-const APP_VERSION = 7;
+const APP_VERSION = 8;
 const WIZ5 = ["Who I am", "Why I write", "How it hurts me", "What I want", "Thank you"];
 const GAME_ICONS = { tone: "chat", sandwich: "layers", words: "zap", errors: "search", memory: "grid", connect: "link" };
 
 function actionLabel(a) {
   if (!a) return "Open";
   if (a.t === "prompt") { const p = findPrompt(a.type, a.id); return `${a.type === "t2" ? "Task 2" : "Task 1"}: ${p ? p.title : "prompt"}`; }
+  if (a.t === "section") {
+    const s = (typeof SECTIONS !== "undefined" ? SECTIONS : []).find((x) => x.id === a.id);
+    return s ? (s.short || s.name) : "Open section";
+  }
   if (a.t === "warmup") return "Daily Warm-up";
   if (a.t === "game") return `Play ${GAMES.find((g) => g.id === a.id).name}`;
   if (a.t === "phrases") return "Phrase Bank";
@@ -226,6 +403,7 @@ function actionLabel(a) {
 function runAction(a) {
   if (!a) return;
   if (a.t === "prompt") openObject(a.type, a.id, "prompt");
+  else if (a.t === "section") go({ p: "section", id: a.id, tab: a.tab || "practice" });
   else if (a.t === "warmup") go({ p: "warmup" });
   else if (a.t === "game") go({ p: "game", id: a.id });
   else if (a.t === "phrases") go({ p: "phrases" });
@@ -388,7 +566,43 @@ function promptStatus(id) {
   if (state.drafts[id] || state.attempted[id]) return { k: "progress", label: "In progress", cls: "critical" };
   return { k: "new", label: "Not started", cls: "neutral" };
 }
-function clbColor(n) { return n == null ? "" : n >= 10 ? "good" : n >= 8 ? "critical" : "error"; }
+/* CLB 12 is on target (green). 10 to 11 is close (amber). Below 10 needs work (red). */
+function clbBand(n) {
+  if (n == null || n === "") return null;
+  const v = Number(n);
+  if (!Number.isFinite(v) || v <= 0) return null;
+  if (v >= LEARNER.target) return "on";
+  if (v >= 10) return "close";
+  return "work";
+}
+function clbColor(n) {
+  const b = clbBand(n);
+  if (b === "on") return "good";
+  if (b === "close") return "critical";
+  if (b === "work") return "error";
+  return "";
+}
+function clbKpiClass(n) {
+  const b = clbBand(n);
+  if (b === "on") return "positive";
+  if (b === "close") return "critical";
+  if (b === "work") return "negative";
+  return "";
+}
+function clbStatusKind(n) {
+  const b = clbBand(n);
+  if (b === "on") return "positive";
+  if (b === "close") return "critical";
+  if (b === "work") return "negative";
+  return "neutral";
+}
+function targetNote(n) {
+  const b = clbBand(n);
+  if (b === "on") return `On target for CLB ${LEARNER.target}.`;
+  if (b === "close") return `Close. CLB 10 to 11 is near the goal. Your target is CLB ${LEARNER.target}, and this checker cannot confirm 11 or 12.`;
+  if (b === "work") return `Below CLB 10 needs more work. Your target is CLB ${LEARNER.target}.`;
+  return "";
+}
 
 function renderLaunchpad(opts = {}) {
   const today = todayISO();
@@ -404,12 +618,16 @@ function renderLaunchpad(opts = {}) {
   let todayTile;
   if (t) {
     const done = !!state.challengeDone[t.date];
-    todayTile = { id: "tile-today", title: "Today's task", sub: t.label === "Practice" ? t.plan : t.label, kpi: `Day ${t.n}`, unit: "of 30", cls: "featured",
+    todayTile = { id: "tile-today", title: "Today's task", sub: t.tile || t.label, kpi: `Day ${t.n}`, unit: `of ${CHALLENGE.length}`, cls: "featured",
       foot: done ? "Done today" : `Next: ${actionLabel(t.act)}`, footCls: done ? "positive" : "action", footIcon: done ? "check" : "play" };
   } else if (today < LEARNER.challengeStart) {
-    todayTile = { id: "tile-today", title: "Today's task", sub: "The 30-day challenge starts Oct 5", icon: "calendar", foot: "Next: Daily Warm-up", footCls: "action", footIcon: "play" };
+    todayTile = { id: "tile-today", title: "Today's task", sub: `Plan starts ${fmtMed(LEARNER.challengeStart)}`, icon: "calendar", foot: testCountdownLabel(), footCls: "action", footIcon: "play" };
+  } else if (today === LEARNER.testDate) {
+    todayTile = { id: "tile-today", title: "Today's task", sub: `CELPIP General is today. Target CLB ${LEARNER.target}.`, kpi: "Test", unit: "day", foot: "Next: light review", footCls: "action", footIcon: "play" };
+  } else if (today < LEARNER.testDate) {
+    todayTile = { id: "tile-today", title: "Today's task", sub: "Plan finished. Rest before test day.", kpi: daysDone, unit: `of ${CHALLENGE.length} done`, foot: testCountdownLabel(), footCls: "action", footIcon: "play" };
   } else {
-    todayTile = { id: "tile-today", title: "Today's task", sub: "Challenge finished. Keep a small daily habit.", kpi: daysDone, unit: "of 30 done", foot: "Next: Task 1 Emails", footCls: "action", footIcon: "play" };
+    todayTile = { id: "tile-today", title: "Today's task", sub: "Plan finished. Keep a small daily habit.", kpi: daysDone, unit: `of ${CHALLENGE.length} done`, foot: "Next: Daily Warm-up", footCls: "action", footIcon: "play" };
   }
   const SK = (name) => Sections.skillStats(name);
   const groups = [
@@ -431,7 +649,7 @@ function renderLaunchpad(opts = {}) {
       { id: "tile-l2", title: "Lesson 2", sub: "Tone and Grammar drills", kpi: state.lesson2Completions, unit: "done", icon: "edit", foot: `${L2_DRILLS.length} drills` },
       { id: "tile-l3", title: "Lesson 3", sub: "Full Timed Draft", kpi: state.lesson3Completions, unit: "done", icon: "clock", foot: "27 minutes" },
       { id: "tile-grammar", title: "Grammar", sub: "Subject-verb agreement", kpi: state.lessonGrammarCompletions || 0, unit: "done", icon: "check", foot: "7 tricks, then a quiz" },
-      { id: "tile-phrases", title: "Phrase Bank", sub: "Swipe CLB 10 phrases", kpi: PHRASES.length, unit: "cards", icon: "cards", foot: `${state.favPhrases.length} starred` },
+      { id: "tile-phrases", title: "Phrase Bank", sub: `Phrases for CLB ${LEARNER.target}`, kpi: PHRASES.length, unit: "cards", icon: "cards", foot: `${state.favPhrases.length} starred` },
       { id: "tile-watch", title: "Watch List", sub: "From your Day 1 email", kpi: WATCH_LIST.length, unit: "habits", icon: "eye", foot: "In the draft checker" },
       { id: "tile-guides", title: "Baby Steps", sub: "Task 1 and Task 2, step by step", kpi: GUIDES.length, unit: "guides", icon: "list", foot: "Start here" },
     ] },
@@ -446,9 +664,9 @@ function renderLaunchpad(opts = {}) {
         foot: rec ? `Played ${rec.plays} ${rec.plays === 1 ? "time" : "times"}` : `New · ${g.time}` };
     }) },
     { name: "Progress", tiles: [
-      { id: "tile-plan", title: "30-Day Plan", sub: "Oct 5 to Nov 3, 2026", kpi: daysDone, unit: "/ 30 days", icon: "calendar", foot: t ? `Today is Day ${t.n}` : "Calendar and best scores" },
-      { id: "tile-clb", title: "CLB Estimate", sub: "Latest timed draft", kpi: state.lastClb != null ? state.lastClb : "", unit: state.lastClb != null ? "target 10" : "", kpiColor: clbColor(state.lastClb),
-        icon: "trend", foot: state.attempts.length ? `${state.attempts.length} drafts · estimate only` : "No drafts yet" },
+      { id: "tile-plan", title: planTitle(), sub: `${planRangeLabel()} · test ${fmtDay(LEARNER.testDate)}`, kpi: daysDone, unit: `/ ${CHALLENGE.length} days`, icon: "calendar", foot: t ? `Today is Day ${t.n} · ${testCountdownLabel()}` : testCountdownLabel() },
+      { id: "tile-clb", title: "CLB Estimate", sub: "Latest timed draft", kpi: state.lastClb != null ? state.lastClb : "", unit: state.lastClb != null ? `target ${LEARNER.target}` : "", kpiColor: clbColor(state.lastClb),
+        icon: "trend", foot: state.attempts.length ? `${state.attempts.length} drafts · target CLB ${LEARNER.target}` : `Target CLB ${LEARNER.target}` },
     ] },
   ];
   $("lp-groups").innerHTML = groups.map((g) => `<section class="lp-group" aria-label="${g.name}"><h2>${g.name}${g.note ? ` <small>${g.note}</small>` : ""}</h2>
@@ -487,25 +705,33 @@ function renderToday(opts) {
   const t = todayChallenge();
   const head = $("today-head"), body = $("today-body");
   if (!t) {
-    head.innerHTML = `<h2 class="dp-title">Today's task</h2><p class="dp-sub">${todayISO() < LEARNER.challengeStart ? "The 30-day challenge starts on Oct 5." : "The 30-day challenge is finished. Well done, Afolabi."}</p>`;
-    body.innerHTML = UI.strip("info", "Keep a small daily habit: one warm-up and one Task 1 a week keeps your writing sharp.");
+    const before = todayISO() < LEARNER.challengeStart;
+    const onTest = todayISO() === LEARNER.testDate;
+    const sub = before
+      ? `The ${CHALLENGE.length}-day plan starts ${fmtLong(LEARNER.challengeStart)}. Your CELPIP General test is ${fmtLong(LEARNER.testDate)}. Target CLB ${LEARNER.target}.`
+      : onTest
+        ? `CELPIP General is today. Target CLB ${LEARNER.target} in Listening, Reading, Writing and Speaking.`
+        : todayISO() < LEARNER.testDate
+          ? `The ${CHALLENGE.length}-day plan is finished. Your test is ${fmtLong(LEARNER.testDate)} (${testCountdownLabel()}).`
+          : "The plan is over and the test date has passed. A short warm-up keeps you sharp.";
+    head.innerHTML = `<h2 class="dp-title">Today's task</h2><p class="dp-sub">${sub}</p>`;
+    body.innerHTML = UI.strip("info", before ? "You can look through the plan, then start on day 1." : "Keep a small daily habit: one warm-up and one Task 1 a week keeps your writing sharp.");
     showPage("today", { ...opts, title: "Today's task" });
-    UI.setFooter([backBtn(), { id: "btn-today-go", label: "Daily Warm-up", type: "emph", onClick: () => go({ p: "warmup" }) }]);
+    UI.setFooter([backBtn(), { id: "btn-today-go", label: before ? "Open the plan" : "Daily Warm-up", type: "emph", onClick: () => go(before ? { p: "plan" } : { p: "warmup" }) }]);
     return;
   }
   const done = !!state.challengeDone[t.date];
-  const outside = t.base && t.n > 1;
-  head.innerHTML = `<p class="dp-eyebrow">${fromISO(t.date).toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric" })}</p>
-    <h2 class="dp-title">Day ${t.n} of 30</h2>
+  const extra = alsoLine(t);
+  head.innerHTML = `<p class="dp-eyebrow">${fmtLong(t.date)} · ${testCountdownLabel()} · target CLB ${LEARNER.target}</p>
+    <h2 class="dp-title">Day ${t.n} of ${CHALLENGE.length}</h2>
     <p class="dp-sub">${esc(t.label)}</p>
-    <div class="dp-status">${done ? UI.status("positive", "Done") : UI.status("critical", "Open")}${t.base ? UI.status("info", "Baseline") : ""}</div>`;
+    <div class="dp-status">${done ? UI.status("positive", "Done") : UI.status("critical", "Open")}${UI.status("info", PHASE_NAME[t.phase] || "Practice")}</div>`;
   body.innerHTML = `
     ${done ? UI.strip("success", "Today is marked done. Your streak is safe.") : ""}
-    <div class="panel"><h3>What to do</h3><p>${esc(t.plan)}</p></div>
-    ${outside ? UI.strip("info", "This baseline happens outside the app. Do it first, then mark today done.") : ""}
+    <div class="panel"><h3>What to do</h3><p>${esc(t.plan)}</p>${extra ? `<p>${esc(extra)}</p>` : ""}</div>
     <div class="panel"><h3>Recommended next action</h3>
       <p class="row" style="border:0"><span>${UI.icon("play")}${esc(actionLabel(t.act))}</span></p>
-      <p class="muted small">Use the button at the bottom right to start it.</p>
+      <p class="muted small">Use the button at the bottom right to start it. Listening, Reading, Writing and Speaking are all in today's plan.</p>
     </div>`;
   showPage("today", { ...opts, title: "Today's task" });
   UI.setFooter([
@@ -521,26 +747,29 @@ function toggleDay(date, el) {
   else delete state.challengeDone[date];
   saveState(state);
   const d = CHALLENGE.find((x) => x.date === date);
-  FX.toast(now ? (challengeDoneCount() >= 30 ? "All 30 days done. You did it, Afolabi!" : `Day ${d.n} marked done`) : `Day ${d.n} marked not done`);
+  FX.toast(now ? (challengeDoneCount() >= CHALLENGE.length ? `All ${CHALLENGE.length} days done. You did it, Afolabi!` : `Day ${d.n} marked done`) : `Day ${d.n} marked not done`);
   return true;
 }
 
 /* ---------- Settings ---------- */
 function renderSettings(opts) {
   $("settings-head").innerHTML = `<div class="profile"><span class="big-avatar" aria-hidden="true">AA</span>
-    <div><h2 class="dp-title">Afolabi A.</h2><p class="dp-sub">Oakville · Sheridan · Target CLB 10+</p></div></div>`;
+    <div><h2 class="dp-title">Afolabi A.</h2><p class="dp-sub">Oakville · Sheridan · Target CLB ${LEARNER.target}</p></div></div>`;
   const lessons = [state.lesson1Completions, state.lesson2Completions, state.lesson3Completions, state.lessonGrammarCompletions];
   $("settings-body").innerHTML = `
     <div class="panel"><h3>Appearance</h3>
       <label class="switch-row"><span>Dark theme<small>Easier on the eyes at night</small></span><input type="checkbox" id="set-dark" /><i class="switch" aria-hidden="true"></i></label>
       <label class="switch-row"><span>Reduce motion<small>Turns off slides, flips and confetti</small></span><input type="checkbox" id="set-motion" /><i class="switch" aria-hidden="true"></i></label>
     </div>
-    <div class="panel"><h3>Your challenge</h3>
+    <div class="panel"><h3>Your plan</h3>
       <ul class="row-list">
-        <li class="row"><span>Dates</span><b>Oct 5 to Nov 3, 2026</b></li>
-        <li class="row"><span>Days done</span><b>${challengeDoneCount()} of 30</b></li>
+        <li class="row"><span>Dates</span><b>${planRangeLabel()}</b></li>
+        <li class="row"><span>Test</span><b>${fmtMed(LEARNER.testDate)} · CLB ${LEARNER.target}</b></li>
+        <li class="row"><span>Until the test</span><b>${testCountdownLabel()}</b></li>
+        <li class="row"><span>Days done</span><b>${challengeDoneCount()} of ${CHALLENGE.length}</b></li>
         <li class="row"><span>Streak</span><b>${computeStreak()} days</b></li>
         <li class="row"><span>Lessons tried</span><b>${lessons.filter((x) => x > 0).length} of 4</b></li>
+        ${state.planArchive && state.planArchive.length ? `<li class="row"><span>Earlier plan</span><b>Saved, not counted</b></li>` : ""}
       </ul>
     </div>
     <div class="panel"><h3>About</h3>
@@ -555,13 +784,13 @@ function renderSettings(opts) {
 
 /* ---------- Watch list ---------- */
 function watchHtml(w) {
-  return `<div class="bad-line"><b>Day 1</b>${esc(w.bad)}</div><div class="good-line"><b>CLB 10</b>${esc(w.good)}</div><p class="kid-line">${esc(w.kid)}</p>`;
+  return `<div class="bad-line"><b>Day 1</b>${esc(w.bad)}</div><div class="good-line"><b>Stronger</b>${esc(w.good)}</div><p class="kid-line">${esc(w.kid)}</p>`;
 }
 function renderWatch(opts) {
   $("watch-head").innerHTML = `<h2 class="dp-title">Watch List</h2><p class="dp-sub">Six habits from your Day 1 email. The draft checker looks for every one.</p>
     <div class="kpi-row"><div class="kpi"><span class="kpi-num">${WATCH_LIST.length}</span><span class="kpi-lbl">habits</span></div><div class="kpi"><span class="kpi-num">CLB 8 to 9</span><span class="kpi-lbl">Day 1 baseline</span></div></div>`;
   $("watch-body").innerHTML = `
-    ${UI.strip("info", "Fix these six and your emails move toward CLB 10.")}
+    ${UI.strip("info", `Fix these six and your emails move toward CLB ${LEARNER.target}.`)}
     <div id="watch-full">${WATCH_LIST.map((w, i) => `<details class="panel watch-item" ${i === 0 ? "open" : ""}><summary>${esc(w.title)}</summary>${watchHtml(w)}</details>`).join("")}</div>
     <div class="panel"><h3>Rules to remember</h3><ul class="rule-list">
       ${["No threats", "Skip \"I hope this email meets you well\"", "Firm but polite", "Always write a clear subject and body", "Sign as Afolabi"].map((r) => `<li>${UI.icon("check")}${esc(r)}</li>`).join("")}
@@ -636,14 +865,14 @@ function renderListItems(type) {
   body.querySelectorAll(".li").forEach((b) => b.addEventListener("click", () => openObject(type, b.dataset.id, "prompt")));
 }
 
-/* ---------- 30-Day Plan ---------- */
+/* ---------- Study plan ---------- */
 let selectedDay = null;
 function renderPlan(opts = {}) {
   const today = todayISO();
   const t = todayChallenge();
-  $("plan-head").innerHTML = `<h2 class="dp-title">30-Day Plan</h2><p class="dp-sub">Oct 5 to Nov 3, 2026 · tap a day to mark it done</p>
+  $("plan-head").innerHTML = `<h2 class="dp-title">${planTitle()}</h2><p class="dp-sub">${planRangeLabel()} · test ${fmtMed(LEARNER.testDate)} · target CLB ${LEARNER.target} · ${testCountdownLabel()}</p>
     <div class="kpi-row">
-      <div class="kpi"><span class="kpi-num" id="cal-count">${challengeDoneCount()}/30</span><span class="kpi-lbl">days done</span></div>
+      <div class="kpi"><span class="kpi-num" id="cal-count">${challengeDoneCount()}/${CHALLENGE.length}</span><span class="kpi-lbl">days done</span></div>
       <div class="kpi"><span class="kpi-num" id="streak-count">${computeStreak()}</span><span class="kpi-lbl">day streak</span></div>
       <div class="kpi"><span class="kpi-num">${t ? `Day ${t.n}` : "-"}</span><span class="kpi-lbl">today</span></div>
     </div>`;
@@ -651,28 +880,37 @@ function renderPlan(opts = {}) {
   let cal = "";
   for (let i = 0; i < startDow; i++) cal += `<span class="cal-day blank"></span>`;
   CHALLENGE.forEach((d) => {
-    const cls = ["cal-day", d.base ? "base" : "prac"];
+    const cls = ["cal-day", d.phase || "drill"];
     if (state.challengeDone[d.date]) cls.push("done");
     if (d.date === today) cls.push("today");
     if (d.date > today) cls.push("future");
     if (selectedDay === d.date) cls.push("sel");
-    const tag = d.base ? { Writing: "Write", Speaking: "Speak", Reading: "Read", Listening: "Listen" }[d.label.split(": ")[1]] : `Day ${d.n}`;
     const dt = fromISO(d.date);
     cal += `<button type="button" class="${cls.join(" ")}" data-date="${d.date}" aria-pressed="${!!state.challengeDone[d.date]}"
-      aria-label="Day ${d.n}, ${dt.toLocaleDateString("en-CA", { month: "short", day: "numeric" })}, ${esc(d.label)}${state.challengeDone[d.date] ? ", done" : ""}${d.date === today ? ", today" : ""}">${dt.getDate()}<small>${esc(tag)}</small></button>`;
+      aria-label="Day ${d.n}, ${fmtDay(d.date)}, ${esc(d.label)}${state.challengeDone[d.date] ? ", done" : ""}${d.date === today ? ", today" : ""}">${dt.getDate()}<small>${esc(d.tag || `Day ${d.n}`)}</small></button>`;
   });
   const show = CHALLENGE.find((d) => d.date === (selectedDay || today)) || CHALLENGE[0];
   const showDone = !!state.challengeDone[show.date];
+  const extra = alsoLine(show);
   $("plan-body").innerHTML = `
     <div class="panel"><h3>Calendar</h3>
       <div class="cal-dow" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
       <div class="calendar" id="calendar">${cal}</div>
-      <div class="cal-legend"><span><i class="lg base"></i>Baseline</span><span><i class="lg prac"></i>Practice</span><span><i class="lg done"></i>Done</span><span><i class="lg today"></i>Today</span></div>
+      <div class="cal-legend"><span><i class="lg build"></i>Build</span><span><i class="lg drill"></i>Drill</span><span><i class="lg mock"></i>Mock</span><span><i class="lg review"></i>Review</span><span><i class="lg done"></i>Done</span><span><i class="lg today"></i>Today</span></div>
+      <p class="muted small">Tap a day to mark it done. You can only mark a day on that day.</p>
     </div>
-    <div class="panel" id="day-detail"><h3>Day ${show.n} · ${fromISO(show.date).toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric" })}</h3>
+    <div class="panel" id="day-detail"><h3>Day ${show.n} · ${fmtDay(show.date)} · ${esc(PHASE_NAME[show.phase] || "Practice")}</h3>
       <div class="dp-status" style="margin:0 0 .5rem">${showDone ? UI.status("positive", "Done") : show.date > today ? UI.status("neutral", "Not yet") : UI.status("critical", "Open")}<span class="muted small">${esc(show.label)}</span></div>
       <p>${esc(show.plan)}</p>
+      ${extra ? `<p>${esc(extra)}</p>` : ""}
       ${show.date > today ? UI.strip("info", "This day has not arrived yet. You can look ahead, but you can only mark it done on the day.") : ""}
+    </div>
+    <div class="panel"><h3>All ${CHALLENGE.length} days</h3>
+      <ol class="plan-days" id="plan-days">${CHALLENGE.map((d) => `<li><button type="button" class="plan-day-btn${d.date === show.date ? " sel" : ""}${d.date === today ? " today" : ""}" data-jump="${d.date}">
+        <span class="plan-day-k">Day ${d.n} · ${fmtDay(d.date)} · ${esc(PHASE_NAME[d.phase] || "")}${state.challengeDone[d.date] ? " · done" : ""}</span>
+        <span class="plan-day-l">${esc(d.label)}</span>
+        <span class="plan-day-p">${esc(d.plan)}</span>
+      </button></li>`).join("")}</ol>
     </div>
     <div class="panel"><h3>Best game scores</h3><ul class="row-list" id="best-list">${GAMES.map((g) => {
       const r = state.games[g.id];
@@ -685,7 +923,13 @@ function renderPlan(opts = {}) {
     const nb = $("calendar").querySelector(`[data-date="${selectedDay}"]`);
     if (nb) { if (changed) FX.pop(nb); nb.focus({ preventScroll: true }); }
   }));
-  if (!opts.refresh) showPage("plan", { ...opts, title: "30-Day Plan" });
+  $("plan-days").querySelectorAll("[data-jump]").forEach((b) => b.addEventListener("click", () => {
+    selectedDay = b.dataset.jump;
+    renderPlan({ keepScroll: true, refresh: true });
+    const detail = $("day-detail");
+    if (detail) detail.scrollIntoView({ block: "nearest" });
+  }));
+  if (!opts.refresh) showPage("plan", { ...opts, title: planTitle() });
   UI.setFooter([backBtn(), { id: "btn-day-go", label: show.date === today ? "Start today's task" : `Open Day ${show.n} task`, type: "emph", onClick: () => runAction(show.act) }]);
 }
 
@@ -697,16 +941,16 @@ function promptTitle(a) {
 }
 function renderHistory(opts) {
   const best = state.attempts.reduce((m, a) => Math.max(m, a.clb || 0), 0);
-  $("history-head").innerHTML = `<h2 class="dp-title">CLB Estimate</h2><p class="dp-sub">From your timed drafts. Target CLB 10.</p>
+  $("history-head").innerHTML = `<h2 class="dp-title">CLB Estimate</h2><p class="dp-sub">From your timed drafts. Target CLB ${LEARNER.target}. CLB 12 is on target, 10 to 11 is close, and below 10 needs work.</p>
     <div class="kpi-row">
-      <div class="kpi"><span class="kpi-num ${state.lastClb >= 10 ? "positive" : state.lastClb >= 8 ? "critical" : ""}" id="hist-latest">${state.lastClb != null ? `CLB ${state.lastClb}` : "-"}</span><span class="kpi-lbl">latest</span></div>
-      <div class="kpi"><span class="kpi-num">${best ? `CLB ${best}` : "-"}</span><span class="kpi-lbl">best</span></div>
+      <div class="kpi"><span class="kpi-num ${clbKpiClass(state.lastClb)}" id="hist-latest">${state.lastClb != null ? `CLB ${state.lastClb}` : "-"}</span><span class="kpi-lbl">latest</span></div>
+      <div class="kpi"><span class="kpi-num ${clbKpiClass(best)}">${best ? `CLB ${best}` : "-"}</span><span class="kpi-lbl">best</span></div>
       <div class="kpi"><span class="kpi-num">${state.attempts.length}</span><span class="kpi-lbl">drafts</span></div>
     </div>`;
   const hist = state.attempts.slice(0, 20);
-  $("history-body").innerHTML = `${UI.strip("info", "Estimate only, not an official CELPIP score. It comes from simple rules: content, vocabulary, readability and task.")}
+  $("history-body").innerHTML = `${UI.strip("info", `Estimate only, not an official CELPIP score. The checker tops out at CLB 10+, so a top estimate is close to CLB ${LEARNER.target}, not proof you are there.`)}
     <div class="panel"><h3>Writing history</h3>
-    ${hist.length ? `<div id="history">${hist.map((a, i) => `<button type="button" class="row hist-row" data-i="${i}"><span>${esc(promptTitle(a))}<br><span class="muted tiny">${esc(a.date)} · ${a.words} words</span></span><span>${UI.status(a.clb >= 10 ? "positive" : a.clb >= 8 ? "critical" : "negative", `CLB ${a.clb}`)}</span></button>`).join("")}</div>`
+    ${hist.length ? `<div id="history">${hist.map((a, i) => `<button type="button" class="row hist-row" data-i="${i}"><span>${esc(promptTitle(a))}<br><span class="muted tiny">${esc(a.date)} · ${a.words} words</span></span><span>${UI.status(clbStatusKind(a.clb), `CLB ${a.clb}`)}</span></button>`).join("")}</div>`
       : `<p class="muted small" id="history">No timed drafts yet. Your estimates will show here.</p>`}
     </div>`;
   $("history-body").querySelectorAll(".hist-row").forEach((b) => b.addEventListener("click", () => {
@@ -762,8 +1006,8 @@ function renderFlash(dir) {
   phraseIdx = (phraseIdx + phraseList.length) % phraseList.length;
   const p = phraseList[phraseIdx];
   f.innerHTML = `<div class="flash-inner">
-    <div class="flash-face flash-front"><span class="tag">${esc(p.g)} · instead of</span><p class="txt">${esc(p.basic)}</p><span class="hint">Tap to see the CLB 10 version</span></div>
-    <div class="flash-face flash-back"><span class="tag">CLB 10 · ${esc(p.g)}</span><p class="txt">${esc(p.clb)}</p><span class="hint">Swipe for the next card</span></div></div>`;
+    <div class="flash-face flash-front"><span class="tag">${esc(p.g)} · instead of</span><p class="txt">${esc(p.basic)}</p><span class="hint">Tap to see the stronger version</span></div>
+    <div class="flash-face flash-back"><span class="tag">CLB ${LEARNER.target} aim · ${esc(p.g)}</span><p class="txt">${esc(p.clb)}</p><span class="hint">Swipe for the next card</span></div></div>`;
   if (dir) { void f.offsetWidth; f.classList.add(dir === "next" ? "swipe-l" : "swipe-r"); }
   $("flash-pos").textContent = `${phraseIdx + 1} of ${phraseList.length}`;
   phraseFooter();
@@ -902,7 +1146,7 @@ function renderObjHead() {
     <div class="dp-status">${UI.status(st.cls, st.label)}</div>
     <div class="kpi-row">
       <div class="kpi"><span class="kpi-num" id="obj-time"><span class="timer" id="writer-timer">${fmt(c.minutes * 60)}</span></span><span class="kpi-lbl" id="writer-timer-lbl">timer starts in Write</span></div>
-      <div class="kpi"><span class="kpi-num ${best >= 10 ? "positive" : best >= 8 ? "critical" : ""}" id="obj-best">${best ? `CLB ${best}` : "-"}</span><span class="kpi-lbl">best estimate</span></div>
+      <div class="kpi"><span class="kpi-num ${clbKpiClass(best)}" id="obj-best">${best ? `CLB ${best}` : "-"}</span><span class="kpi-lbl">best estimate</span></div>
       <div class="kpi"><span class="kpi-num">${tries}</span><span class="kpi-lbl">${tries === 1 ? "try" : "tries"}</span></div>
     </div>`;
   updateWriterTimer();
@@ -1192,21 +1436,22 @@ function renderReviewTab() {
     return;
   }
   const r = CHECKER.analyze({ subject: last.subject, body: last.body, type: c.type, prompt: c.prompt || { keywords: c.keywords } });
-  const tone = r.clb >= 10 ? "positive" : r.clb >= 8 ? "critical" : "negative";
+  const tone = clbKpiClass(r.clb) || "negative";
   const timeTxt = last.secs != null ? ` · ${last.fromTimer ? "time ran out" : `finished in ${fmt(last.secs)}`}` : "";
   b.innerHTML = `<div id="review-body">
     <div class="panel score-panel">
-      ${r.clb >= 10 ? UI.successCheck(52) : ""}
+      ${clbBand(r.clb) === "on" ? UI.successCheck(52) : ""}
       <div class="kpi"><span class="kpi-num ${tone}" id="review-clb">${esc(r.label)}</span><span class="kpi-lbl">Estimate · ${r.overall}/100 · ${r.words} words${timeTxt}</span></div>
+      <p class="muted small">${esc(targetNote(r.clb))}</p>
     </div>
-    ${UI.strip("info", "Estimate only, not an official CELPIP score. It comes from the simple rules below.")}
+    ${UI.strip("info", `Estimate only, not an official CELPIP score. Your test target is CLB ${LEARNER.target}. It comes from the simple rules below.`)}
     <h3 class="section-title">Draft checker · watch list <span class="chip ${r.flags.length ? "warn" : "good"}">${r.flags.length} flag${r.flags.length === 1 ? "" : "s"}</span></h3>
     <div id="review-flags">${flagsStrips(r.flags)}</div>
     ${r.good.length ? UI.strip("success", r.good.map(esc).join(" · "), "What you did well:") : ""}
     <h3 class="section-title">Breakdown</h3>
     <div class="panel">
       ${r.cats.map((ct) => `<div class="cat"><div class="cat-top"><span>${esc(ct.label)}</span><span>CLB ${ct.clb}${ct.clb >= 10 && ct.score >= 88 ? "+" : ""} · ${ct.score}</span></div>
-        <div class="cat-bar"><div class="cat-fill ${ct.score >= 80 ? "good" : ct.score >= 64 ? "mid" : "low"}" data-w="${ct.score}"></div></div>
+        <div class="cat-bar"><div class="cat-fill ${ct.clb >= LEARNER.target ? "good" : ct.clb >= 10 ? "mid" : "low"}" data-w="${ct.score}"></div></div>
         <details><summary>How this was scored</summary><ul>${ct.notes.map((n) => `<li class="${n.ok ? "" : "no"}"><span>${n.ok ? "Yes" : "Not yet"} · ${esc(n.text)}</span><span class="pts">${n.pts > 0 ? "+" : ""}${n.pts}${n.max && n.max !== n.pts ? ` of ${n.max}` : ""}</span></li>`).join("")}</ul></details></div>`).join("")}
       <p class="muted tiny">Weights: content 30%, vocabulary 25%, readability 20%, task 25%. A threat caps the estimate at CLB 9.</p>
     </div>
@@ -1264,7 +1509,7 @@ function renderModelTab() {
   const words = CHECKER.wordCount(body);
   if (!obj.revealed) {
     b.innerHTML = `${UI.strip("success", "Unlocked. Read it, then compare it with your own draft.")}
-      <div class="panel"><h3>CLB 10 model answer${c.type === "t2" ? ` · Option ${p.choice}` : ""}</h3><p class="muted small">${words} words · ${p.highlights.length} highlighted phrases, each with a short note.</p></div>`;
+      <div class="panel"><h3>Model answer${c.type === "t2" ? ` · Option ${p.choice}` : ""}</h3><p class="muted small">${words} words · ${p.highlights.length} highlighted phrases, each with a short note. Your test target is CLB ${LEARNER.target}.</p></div>`;
     UI.setFooter([{ id: "btn-reveal-model", label: "Reveal model answer", type: "emph", onClick: () => { obj.revealed = true; renderModelTab(); } }]);
     return;
   }
@@ -1275,7 +1520,7 @@ function renderModelTab() {
       <div id="hl-tip" style="margin-top:.75rem">${UI.strip("info", "Tap a highlighted phrase to see why it scores high.")}</div>
     </div>
     <div class="panel"><h3>Why these phrases score high</h3><ul class="hl-list">${p.highlights.map((h) => `<li><q>${esc(h.p)}</q><br>${esc(h.why)}</li>`).join("")}</ul></div>
-    <div class="panel"><h3>Why this is CLB 10</h3><ul class="why-list">${p.why.map((w) => `<li>${UI.icon("check")}${esc(w)}</li>`).join("")}</ul></div></div>`;
+    <div class="panel"><h3>Why this scores high</h3><ul class="why-list">${p.why.map((w) => `<li>${UI.icon("check")}${esc(w)}</li>`).join("")}</ul></div></div>`;
   b.querySelectorAll("mark").forEach((m) => {
     const show = () => {
       b.querySelectorAll("mark").forEach((x) => x.classList.toggle("on", x === m));
@@ -1340,8 +1585,39 @@ if ("serviceWorker" in navigator) {
   });
 }
 
+function auditPlan() {
+  const problems = [];
+  const span = daysBetween(LEARNER.challengeStart, LEARNER.challengeEnd) + 1;
+  if (CHALLENGE.length !== span) problems.push(`plan length ${CHALLENGE.length} does not match the date span`);
+  if (!CHALLENGE.length || CHALLENGE[0].date !== LEARNER.challengeStart) problems.push("day 1 date");
+  if (CHALLENGE.length && CHALLENGE[CHALLENGE.length - 1].date !== LEARNER.challengeEnd) problems.push("last day date");
+  if (CHALLENGE.length && CHALLENGE[CHALLENGE.length - 1].phase !== "review") problems.push("last day should be light review");
+  const t1 = new Set();
+  const t2 = new Set();
+  const dates = new Set();
+  CHALLENGE.forEach((d) => {
+    if (dates.has(d.date)) problems.push("duplicate " + d.date);
+    dates.add(d.date);
+    const text = `${d.plan} ${d.label} ${d.tile || ""}`.toLowerCase();
+    ["listening", "reading", "writing", "speaking"].forEach((skill) => {
+      if (!text.includes(skill)) problems.push(`day ${d.n} missing ${skill}`);
+    });
+    (d.prompts || []).forEach((p) => {
+      if (p.type === "t1") t1.add(p.id);
+      else if (p.type === "t2") t2.add(p.id);
+      if (!findPrompt(p.type, p.id)) problems.push("unknown prompt " + p.id);
+    });
+    if (d.act && d.act.t === "prompt" && !findPrompt(d.act.type, d.act.id)) problems.push("bad action " + d.act.id);
+    if (d.act && d.act.t === "section" && !SECTIONS.some((s) => s.id === d.act.id)) problems.push("bad section " + d.act.id);
+  });
+  T1_PROMPTS.forEach((p) => { if (!t1.has(p.id)) problems.push("Task 1 not on the plan: " + p.id); });
+  T2_PROMPTS.forEach((p) => { if (!t2.has(p.id)) problems.push("Task 2 not on the plan: " + p.id); });
+  if (problems.length) console.error("Study plan check failed: " + problems.join(" | "));
+}
+
 /* ---------- Boot ---------- */
 applySettings();
+auditPlan();
 wire();
 (() => {
   let start = parseHash(location.hash);

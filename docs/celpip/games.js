@@ -3,7 +3,7 @@
 "use strict";
 
 const GAMES = [
-  { id: "tone", name: "Tone Swap", icon: "🎭", desc: "Pick the polite CLB 10 version before the clock runs out.", time: "about 2 min" },
+  { id: "tone", name: "Tone Swap", icon: "🎭", desc: "Pick the polite, stronger version before the clock runs out.", time: "about 2 min" },
   { id: "sandwich", name: "Sandwich Sort", icon: "🥪", desc: "Tap the 5 email bites in the right order.", time: "about 2 min" },
   { id: "words", name: "Word Upgrade", icon: "⚡", desc: "60-second sprint: swap a basic word for a stronger one.", time: "1 min" },
   { id: "errors", name: "Error Hunt", icon: "🔎", desc: "Tap the mistake. Built from your Day 1 email.", time: "about 2 min" },
@@ -218,7 +218,7 @@ const Games = (() => {
       const opts2 = shuffle([{ t: it.a, ok: true }, ...it.b.map((t) => ({ t, ok: false }))]);
       stage.innerHTML = `
         <div class="game-q"><p class="eyebrow">Situation</p><p class="mid">${esc(it.s)}</p>
-        <p class="muted small" style="margin-top:6px">Which one is the polite CLB 10 version? You have 10 seconds.</p></div>
+        <p class="muted small" style="margin-top:6px">Which one is the polite, stronger version? You have 10 seconds.</p></div>
         <div class="opt-grid">${opts2.map((o, k) => `<button type="button" class="opt" data-k="${k}" ${o.ok ? 'data-ok="1"' : ""}>${esc(o.t)}</button>`).join("")}</div>`;
       const btns = [...stage.querySelectorAll(".opt")];
       let done = false;
