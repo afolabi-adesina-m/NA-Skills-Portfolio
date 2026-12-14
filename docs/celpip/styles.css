@@ -444,7 +444,20 @@ button.option[aria-pressed="true"] { border-color: var(--brand); background: var
 }
 .cal-day:active { transform: scale(0.95); }
 .cal-day small { font-size: 0.5625rem; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.02em; }
-.cal-day.base { background: var(--info-bg); border-color: color-mix(in srgb, var(--info-border) 40%, var(--border)); }
+.cal-day.base, .cal-day.build { background: var(--info-bg); border-color: color-mix(in srgb, var(--info-border) 40%, var(--border)); }
+.cal-day.mock { background: var(--crit-bg); border-color: color-mix(in srgb, var(--crit-border) 45%, var(--border)); }
+.cal-day.review { background: var(--surface); border-style: dashed; }
+.plan-days { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+.plan-day-btn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; width: 100%;
+  text-align: left; background: var(--surface); color: inherit; border: 1px solid var(--border);
+  border-radius: var(--r); padding: 0.75rem; min-height: var(--tap);
+}
+.plan-day-btn.sel { outline: 2px solid var(--text); outline-offset: 2px; }
+.plan-day-btn.today { box-shadow: inset 3px 0 0 var(--brand); }
+.plan-day-k { font-size: 0.75rem; font-weight: 700; color: var(--text-2); }
+.plan-day-l { font-weight: 700; line-height: 1.35; }
+.plan-day-p { font-size: 0.875rem; font-weight: 400; color: var(--text-2); line-height: 1.45; }
 .cal-day.done { background: var(--pos-bg); border-color: var(--pos-border); color: var(--pos); }
 .cal-day.done small { color: var(--pos); }
 .cal-day.done::after { content: ""; position: absolute; top: 4px; right: 5px; width: 4px; height: 7px; border-right: 2px solid var(--pos); border-bottom: 2px solid var(--pos); transform: rotate(45deg); }
@@ -454,7 +467,8 @@ button.option[aria-pressed="true"] { border-color: var(--brand); background: var
 .cal-day.blank { visibility: hidden; }
 .cal-legend { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.75rem; font-size: 0.75rem; color: var(--text-2); }
 .lg { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 3px; margin-right: 0.25rem; vertical-align: -1px; border: 1px solid var(--border); }
-.lg.base { background: var(--info-bg); } .lg.prac { background: var(--surface-2); }
+.lg.base, .lg.build { background: var(--info-bg); } .lg.prac, .lg.drill { background: var(--surface-2); }
+.lg.mock { background: var(--crit-bg); } .lg.review { background: var(--surface); border-style: dashed; }
 .lg.done { background: var(--pos-bg); border-color: var(--pos-border); } .lg.today { box-shadow: 0 0 0 2px var(--brand); }
 .row-list { list-style: none; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; min-height: var(--tap); padding: 0.5rem 0; border-bottom: 1px solid var(--border); font-size: 0.9375rem; }

@@ -1,15 +1,18 @@
-/* CELPIP Coach v4 · content
+/* CELPIP Coach · content
    Personal practice content for Afolabi (Oakville, ON). Plain warm language, no em dashes.
-   Model answers are written to CLB 10 level and kept between 150 and 200 words (body, without the subject line). */
+   Study target is CLB 12 in Listening, Reading, Writing and Speaking.
+   The 18-day plan runs 2026-12-12 through 2026-12-29. The CELPIP General test is 2026-12-30.
+   Model answers are strong samples kept between 150 and 200 words (body, without the subject line). */
 "use strict";
 
 const LEARNER = {
   name: "Afolabi",
   fullName: "Afolabi A.",
   city: "Oakville, Ontario",
-  target: 10,
-  challengeStart: "2026-10-05",
-  challengeEnd: "2026-11-03",
+  target: 12,
+  challengeStart: "2026-12-12",
+  challengeEnd: "2026-12-29",
+  testDate: "2026-12-30",
 };
 
 /* ---------- Task 1 · email prompts (27 minutes, 150 to 200 words) ---------- */
@@ -51,7 +54,7 @@ Afolabi A.`,
     { p: "My name is Afolabi A., and I rent Unit 1408", why: "Who I am in one clean line. No 'meets you well' filler. The reader knows who you are in 3 seconds." },
     { p: "I am writing to follow up on", why: "A calm, professional way to say 'I already told you once'. No blame, but it is firm." },
     { p: "First,", why: "Signposts like First and Second make the email easy to follow. Examiners call this coherence." },
-    { p: "Since the nights in Oakville are getting colder", why: "Real detail about how it hurts you. Specific details push you from CLB 8 to CLB 10." },
+    { p: "Since the nights in Oakville are getting colder", why: "Real detail about how it hurts you. Specific details push you from CLB 8 toward CLB 12." },
     { p: "Could you please arrange for a technician", why: "A polite, clear ask. This replaces your Day 1 threat about public works." },
     { p: "by Friday, October 9", why: "A polite timeline with a real date. Firm, never rude." },
   ],
@@ -99,7 +102,7 @@ Afolabi A.`,
     { p: "I am writing to ask for a short extension", why: "Why I write, said early and clearly. The word 'short' makes the request feel reasonable." },
     { p: "Unfortunately,", why: "A soft word that shows you are sorry about the problem without over-apologizing." },
     { p: "The rest of my package is ready.", why: "A short sentence after longer ones. Mixing lengths makes writing easy to read." },
-    { p: "Would it be possible to extend my deadline to Wednesday, October 14?", why: "A polite question with an exact new date. This is the CLB 10 way to ask for time." },
+    { p: "Would it be possible to extend my deadline to Wednesday, October 14?", why: "A polite question with an exact new date. This is a CLB 12 way to ask for time." },
     { p: "If that does not work, I could submit everything else now", why: "Offering a backup plan shows maturity and problem solving." },
   ],
   why: [
@@ -237,7 +240,7 @@ Afolabi A.`,
     { p: "I boarded the 8:13 a.m. train to Union Station", why: "Exact facts (time, station) make a complaint believable and easy to check." },
     { p: "As a result,", why: "A cause and effect connector. It shows how one idea leads to the next." },
     { p: "This delay had a real cost for me.", why: "A short topic sentence that opens the 'how it hurts me' paragraph." },
-    { p: "Although the manager kindly agreed to meet me", why: "Starting with Although shows complex grammar, a CLB 10 signal." },
+    { p: "Although the manager kindly agreed to meet me", why: "Starting with Although shows complex grammar, a CLB 12 signal." },
     { p: "I would appreciate a full refund", why: "Firm and polite. No threat, no demand, but very clear." },
   ],
   why: [
@@ -284,7 +287,7 @@ Afolabi A.`,
     { p: "Would you consider delaying the increase", why: "Suggests a solution as a question, which keeps the relationship friendly." },
   ],
   why: [
-    "It disagrees politely, which is a hard CLB 10 skill.",
+    "It disagrees politely, which is a hard skill on the way to CLB 12.",
     "First and Second organize the concerns clearly.",
     "It offers a meeting, which shows goodwill.",
   ],
@@ -589,7 +592,7 @@ For these reasons, I strongly support Option B. It is a fairer and greener choic
     { p: "I believe Option B", why: "Opinion in the very first sentence. The examiner knows your choice immediately." },
     { p: "First, better transit would help more people.", why: "Reason 1 as a short, clear topic sentence." },
     { p: "For example,", why: "Every reason needs an example. This one is from your real life at Sheridan." },
-    { p: "Some people may argue that", why: "Talking about the other side shows mature thinking. A big CLB 10 signal." },
+    { p: "Some people may argue that", why: "Talking about the other side shows mature thinking. A big CLB 12 signal." },
     { p: "That is a fair point, but", why: "Respect the other view, then explain why your choice is still better." },
   ],
   why: [
@@ -947,14 +950,14 @@ const GAME_CONNECT = [
 /* ---------- Coach lines ---------- */
 const COACH_LINES = {
   hello: [
-    "Small steps every day. You are building CLB 10 brick by brick.",
-    "One email at a time, Afolabi. You have got this.",
+    "Small steps every day. You are building toward CLB 12.",
+    "One task at a time, Afolabi. You have got this.",
     "Today's rule: no threats, no cliches, lots of warmth.",
     "Remember the sandwich: Who, Why, Hurt, Ask, Thanks.",
-    "Your Day 1 was about CLB 8 to 9. CLB 10 is close.",
+    "Your test target is CLB 12 in all four skills.",
     "Short sentences. Real details. Polite asks.",
   ],
-  correct: ["Yes! That is CLB 10 thinking.", "Nice one!", "Sharp eyes!", "Exactly right.", "You are on fire!", "Perfect pick."],
+  correct: ["Yes! That is the stronger choice.", "Nice one!", "Sharp eyes!", "Exactly right.", "You are on fire!", "Perfect pick."],
   wrong: ["Almost. Look again, you will see it.", "Good try. Every mistake teaches.", "Not quite. Keep going!", "Close! Read it slowly."],
-  done: ["Round complete! Proud of you.", "That is how progress feels.", "Another brick in your CLB 10 wall.", "Great work. Take a breath and smile."],
+  done: ["Round complete! Proud of you.", "That is how progress feels.", "Another step toward CLB 12.", "Great work. Take a breath and smile."],
 };

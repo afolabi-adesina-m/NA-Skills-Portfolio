@@ -843,7 +843,7 @@ const L2_DRILLS = [
   {
     id: "tone-1",
     tag: "Tone · firm but polite",
-    title: "Choose the CLB 10 tone",
+    title: "Choose the stronger tone",
     hint: "Clear problem · personal impact · polite ask.",
     bad: null,
     prompt: "Which line sounds firm but polite?",
@@ -1215,7 +1215,7 @@ function showResult({ band, scorePct, strength, fix, subject, body, againLabel, 
   resultLessonN = lessonN || (title && title.startsWith("Lesson 2") ? 2 : 1);
   document.getElementById("result-title").textContent = title || "Your email";
   document.getElementById("score-num").textContent = band;
-  document.getElementById("score-label").textContent = `Practice score ${scorePct}% · estimate only`;
+  document.getElementById("score-label").textContent = `Practice score ${scorePct}% · estimate only · test target CLB ${LEARNER.target}`;
   document.getElementById("result-check").innerHTML = UI.successCheck(56);
   document.getElementById("note-strength").innerHTML = UI.strip("success", escapeHtml(strength), "Strength:");
   document.getElementById("note-fix").innerHTML = UI.strip("warning", escapeHtml(fix), "One fix:");
@@ -1427,7 +1427,7 @@ function finishLesson2() {
 
   let strength =
     avg >= 0.8
-      ? "You are spotting weak tone and grammar quickly · that protects CLB 10."
+      ? "You are spotting weak tone and grammar quickly · that supports a CLB 12 score."
       : "You finished the tone drills · keep choosing the calm rewrite.";
   let fix =
     misses.length > 0
