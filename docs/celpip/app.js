@@ -1,7 +1,7 @@
 /**
  * CELPIP Coach v8 · core: state + migration, router, launchpad, dynamic pages,
  * list report + object page for prompts, timed writer, review, phrase bank, plan, settings, PWA.
- * 18-day plan, 2026-12-12 through 2026-12-29, target CLB 12. CELPIP General test 2026-12-30.
+ * 12-day plan, 2026-12-12 through 2026-12-23, target CLB 12. CELPIP General test 2026-12-24.
  * Personal use · localStorage only · no backend · vanilla JS
  */
 "use strict";
@@ -129,7 +129,8 @@ function migrateLegacy(old, key) {
   return s;
 }
 
-/* Current plan id. Completions saved under an older id stay in planArchive and do not count here. */
+/* Current plan id. Completions saved under an older id stay in planArchive and do not count here.
+   The id stays clb12-18-2026-12 so day flags already stored by date for 2026-12-12 through 2026-12-19 still count. */
 const CURRENT_PLAN_ID = "clb12-18-2026-12";
 
 function applyPlanMigration(s) {
@@ -217,7 +218,7 @@ function computeStreak() {
   return n;
 }
 
-/* ---------- 18-day plan: build, timed drills, mocks, then a light review ---------- */
+/* ---------- 12-day plan: build, timed drills, mocks, then a light review ---------- */
 const PHASE_NAME = { build: "Build", drill: "Timed drill", mock: "Full mock", review: "Light review" };
 const PLAN_DAYS = [
   {
@@ -285,82 +286,34 @@ const PLAN_DAYS = [
     prompts: [{ type: "t2", id: "t2-coop" }],
   },
   {
-    phase: "drill", tag: "Weak",
-    label: "Timed email, then your weakest skill",
-    tile: "Timed Task 1 rent email, then drill the weak skill",
-    plan: "Drill day. Timed Writing: Task 1, Rent increase notice, 27 minutes. Spend the next block on your weakest skill. If it is Listening or Reading, repeat the drill you missed. If it is Speaking, redo Speaking Task 1 on the timer. If it is Writing, open your lowest estimate and repair it. Still touch the other skills with one short drill each so Listening, Reading, Writing and Speaking all appear today.",
+    phase: "drill", tag: "Time",
+    label: "Combined timed drills from the remaining drill days",
+    tile: "Timed Task 1 rent email and Task 2 community centre",
+    plan: "Drill day. Two timed Writing tasks from the remaining drill days: Task 1, Rent increase notice (27 minutes), then Task 2, Community centre funding (26 minutes). Listening: a viewpoint drill, notes while you listen, audio once. Reading: one passage, answers only after you finish. Speaking Task 7, Expressing Opinions, with full prep and speaking times. If Writing is still the weak skill, fix the checker flags before you stop. If time remains, write Task 1, Noisy upstairs neighbour.",
     act: { t: "prompt", id: "t1-rent", type: "t1" }, cta: "Start timed Task 1",
-    prompts: [{ type: "t1", id: "t1-rent" }],
-  },
-  {
-    phase: "drill", tag: "Time",
-    label: "Timed email, viewpoint listening, comparison speaking",
-    tile: "Timed Task 1 noise email, plus Listening, Reading and Speaking",
-    plan: "Drill day. Timed Writing: Task 1, Noisy upstairs neighbour, 27 minutes. Listening: a viewpoint drill, notes while you listen, audio once. Reading: one passage, answers only after you finish. Speaking Task 5 again, timed, with a clearer comparison.",
-    act: { t: "prompt", id: "t1-noise", type: "t1" }, cta: "Start timed Task 1",
-    prompts: [{ type: "t1", id: "t1-noise" }],
-  },
-  {
-    phase: "drill", tag: "Time",
-    label: "Timed survey under test conditions",
-    tile: "Timed Task 2 community centre, plus Listening, Reading and Speaking",
-    plan: "Drill day. Timed Writing: Task 2, Community centre funding, 26 minutes. Listening drill with the audio once and no replay. One Reading drill. Speaking Task 7, full prep and speaking times.",
-    act: { t: "prompt", id: "t2-centre", type: "t2" }, cta: "Start timed Task 2",
-    prompts: [{ type: "t2", id: "t2-centre" }],
-  },
-  {
-    phase: "drill", tag: "Time",
-    label: "Timed email and a watch-list pass",
-    tile: "Timed Task 1 reschedule email, plus Reading, Listening and Speaking",
-    plan: "Drill day. Timed Writing: Task 1, Reschedule an interview, 27 minutes. One Reading drill, then one Listening drill. Speaking Task 6 on the timer. Compare this email with your best earlier draft and fix one habit from the watch list.",
-    act: { t: "prompt", id: "t1-reschedule", type: "t1" }, cta: "Start timed Task 1",
-    prompts: [{ type: "t1", id: "t1-reschedule" }],
-  },
-  {
-    phase: "drill", tag: "Both",
-    label: "Two timed writing tasks, then short drills",
-    tile: "Timed Task 1 gym email and Task 2 party room",
-    plan: "Drill day. Two timed Writing tasks back to back: Task 1, Cancel a gym membership (27 minutes), then Task 2, Building party room makeover (26 minutes). After that, one short Listening drill, one short Reading drill, and the Speaking task you rated lowest.",
-    act: { t: "prompt", id: "t1-gym", type: "t1" }, cta: "Start timed Task 1",
-    prompts: [{ type: "t1", id: "t1-gym" }, { type: "t2", id: "t2-room" }],
+    prompts: [{ type: "t1", id: "t1-rent" }, { type: "t2", id: "t2-centre" }, { type: "t1", id: "t1-noise" }],
   },
   {
     phase: "mock", tag: "Mock",
-    label: "Mock writing block, then Listening",
-    tile: "Mock Task 1 and Task 2 back to back, then Listening",
-    plan: "Full mock. Timed Writing with no break: Task 1, Research assistant opportunity (27 minutes), then Task 2, Company training budget (26 minutes). Then one Listening drill, audio once, as on test day. Speaking: Task 2 for one timed answer so your voice stays ready. Reading: one short passage only.",
+    label: "Mock writing, then Listening and Reading",
+    tile: "Mock Task 1 and Task 2, then Listening and Reading",
+    plan: "Full mock. Timed Writing with no break: Task 1, Research assistant opportunity (27 minutes), then Task 2, Company training budget (26 minutes). Listening: work the section practice straight through, audio once, as on test day. Reading: do the drills timed. Speaking: Task 2 for one timed answer so your voice stays ready. If time remains, write Task 1, Recommend a Niagara weekend, in an informal tone.",
     act: { t: "prompt", id: "t1-professor", type: "t1" }, cta: "Start mock writing",
-    prompts: [{ type: "t1", id: "t1-professor" }, { type: "t2", id: "t2-training" }],
+    prompts: [{ type: "t1", id: "t1-professor" }, { type: "t2", id: "t2-training" }, { type: "t1", id: "t1-niagara" }],
   },
   {
     phase: "mock", tag: "Mock",
-    label: "Mock Listening and Reading, then one email",
-    tile: "Listening and Reading mock, then the Niagara email",
-    plan: "Full mock. Listening: work the section practice straight through, audio once. Reading: do the drills timed. Then timed Writing, Task 1, Recommend a Niagara weekend, 27 minutes, informal tone. Finish with Speaking Task 3 on the timer. No second writing task.",
-    act: { t: "section", id: "listening", tab: "practice" }, cta: "Start Listening mock",
-    prompts: [{ type: "t1", id: "t1-niagara" }],
-  },
-  {
-    phase: "mock", tag: "Mock",
-    label: "Speaking mock and the last new email",
-    tile: "Speaking mock, then Task 1 ServiceOntario",
-    plan: "Full mock. Speaking Tasks 4, 5 and 8 back to back with the real timers. Then the last new Writing prompt: Task 1, ServiceOntario card delay, 27 minutes. Close with one Listening drill and one Reading drill so every skill is on the clock.",
+    label: "Speaking mock and dress rehearsal",
+    tile: "Speaking mock, then ServiceOntario email and short drills",
+    plan: "Full mock and dress rehearsal. Speaking Tasks 4, 5 and 8 back to back with the real timers. Then timed Writing: Task 1, ServiceOntario card delay (27 minutes), and Task 2, Building party room makeover (26 minutes). Listening: one drill, audio once. Reading: one drill, once only. Stop when Listening, Reading, Writing and Speaking are done. If time remains, write Task 1, Cancel a gym membership, or Task 1, Reschedule an interview.",
     act: { t: "section", id: "speaking4", tab: "practice" }, cta: "Start Speaking mock",
-    prompts: [{ type: "t1", id: "t1-serviceontario" }],
-  },
-  {
-    phase: "mock", tag: "Mock",
-    label: "Dress rehearsal across all four skills",
-    tile: "Full mock: weakest Writing, plus Listening, Reading and Speaking",
-    plan: "Dress rehearsal. Timed Writing: your weakest Task 1 and one Task 2, back to back. Then a Listening drill and a Reading drill, each once only. Speaking: two tasks you have not rated highly, with full timers. Stop when Listening, Reading, Writing and Speaking are done. No new prompts.",
-    act: { t: "weakest" }, cta: "Redo weakest writing",
-    prompts: [],
+    prompts: [{ type: "t1", id: "t1-serviceontario" }, { type: "t2", id: "t2-room" }, { type: "t1", id: "t1-gym" }, { type: "t1", id: "t1-reschedule" }],
   },
   {
     phase: "review", tag: "Rest",
     label: "Light review only",
     tile: "Light review only. No timed writing. Test is next.",
-    plan: "Light review only. No new timed Writing and no full mock. Skim starred phrase-bank cards and read the watch list once. Listening or Speaking: replay one short prompt only if you want the sound in your ear. Reading: glance at one earlier mistake, then close it. Rest. Your CELPIP General test is next. Target CLB 12 in all four skills.",
+    plan: "Light review only. No new timed Writing and no full mock. Skim starred phrase-bank cards and read the watch list once. Listening or Speaking: replay one short prompt only if you want the sound in your ear. Reading: glance at one earlier mistake, then close it. Rest. Your CELPIP General test is December 24, 2026. Target CLB 12 in all four skills.",
     act: { t: "phrases" }, cta: "Open phrase bank",
     prompts: [],
   },
@@ -1592,6 +1545,9 @@ function auditPlan() {
   if (!CHALLENGE.length || CHALLENGE[0].date !== LEARNER.challengeStart) problems.push("day 1 date");
   if (CHALLENGE.length && CHALLENGE[CHALLENGE.length - 1].date !== LEARNER.challengeEnd) problems.push("last day date");
   if (CHALLENGE.length && CHALLENGE[CHALLENGE.length - 1].phase !== "review") problems.push("last day should be light review");
+  if (LEARNER.testDate !== addDays(LEARNER.challengeEnd, 1)) problems.push("test date should be the day after the plan ends");
+  if (LEARNER.challengeEnd !== "2026-12-23") problems.push("plan should end on 2026-12-23");
+  if (LEARNER.testDate !== "2026-12-24") problems.push("test date should be 2026-12-24");
   const t1 = new Set();
   const t2 = new Set();
   const dates = new Set();

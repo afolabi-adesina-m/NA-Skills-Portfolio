@@ -1,6 +1,6 @@
 # CELPIP Coach v8
 
-A small offline study app for Afolabi's CELPIP General test on December 30, 2026. The study plan is 18 days, December 12 through December 29, 2026, with a target of CLB 12 in Listening, Reading, Writing and Speaking. December 29 is light review only.
+A small offline study app for Afolabi's CELPIP General test on December 24, 2026. The study plan is 12 days, December 12 through December 23, 2026, with a target of CLB 12 in Listening, Reading, Writing and Speaking. December 23 is light review only.
 Plain HTML, CSS and JavaScript. No frameworks, no UI library, no build step, no server code.
 
 Live path when deployed: `https://afolabi-adesina-m.github.io/NA-Skills-Portfolio/celpip/`
@@ -21,7 +21,7 @@ Content, games, the draft checker, the calendar, the phrase bank and saved progr
 * **Tips** are paraphrased from free YouTube videos by HZad Education - Coaching Central, E2 CELPIP, Teacher Mike (ExpressPrep), CareerAxis and Phoenix Celpip. Each tip is tagged with its channel and video. They are coaches' advice, not official CELPIP rules, and coaches do not always agree (the tips say so where it matters). A tip with no video tag is a study habit written for this app. The Credits box lists the channels and videos used on that page, plus popular HZad videos. Sources live in `sections-data.js` (`TIP_SOURCES` and `CHANNELS`); a source with no `ch` field counts as HZad. December 2026 added about 85 tips from 19 videos.
 * New files: `sections-data.js` (lessons, tips, prompts, drills, credits) and `sections.js` (menu and section pages). New routes: `#/menu`, `#/menu/<skill>`, `#/section/<id>/<tab>`.
 * New saved fields in the same `celpip-coach-v4` key: `sections` (practice log and lesson flag per section) and `sectionLast`. Nothing existing is renamed.
-* Service worker cache for that tips update was `celpip-email-coach-v8`. The current cache is `celpip-email-coach-v9`.
+* Service worker cache for that tips update was `celpip-email-coach-v8`. The current cache is `celpip-email-coach-v10`.
 
 ## How it is laid out
 
@@ -31,11 +31,11 @@ There is no bottom tab bar any more. Every screen works the same way: **launchpa
 
 | Group | Tiles |
 |---|---|
-| Today | Today's task (Day N of 18 and the one next action), Daily Warm-up, Streak |
+| Today | Today's task (Day N of 12 and the one next action), Daily Warm-up, Streak |
 | Learn | Lesson 1, Lesson 2, Lesson 3, Grammar (subject-verb agreement), Phrase Bank, Watch List, Baby Steps |
 | Practice | Task 1 Emails (done count), Task 2 Surveys, Timed Draft (opens your next unfinished Task 1 on the Write tab) |
 | Games | One tile per game with your best score |
-| Progress | 18-Day Plan, CLB estimate |
+| Progress | 12-Day Plan, CLB estimate |
 
 **Every app page** uses the same frame:
 * Shell bar with a back arrow and the page title.
@@ -77,17 +77,17 @@ icons/          app icons
 
 ## Offline cache and updates
 
-* `sw.js` uses cache `celpip-email-coach-v9`, scope `./` (only the celpip folder).
+* `sw.js` uses cache `celpip-email-coach-v10`, scope `./` (only the celpip folder).
 * It calls `skipWaiting()` and `clients.claim()`, and removes older `celpip-email-coach-*` caches.
 * Files come cache-first, so HTML, CSS and JS always match one version.
-* **To ship a change:** edit the files, then bump `CACHE` in `sw.js` (for example to `celpip-email-coach-v10`).
+* **To ship a change:** edit the files, then bump `CACHE` in `sw.js` (for example to `celpip-email-coach-v11`).
   Open pages will show "Update available, tap to refresh".
 * The first visit after a new cache goes live may still show the previous version for one load while the new worker installs. The next load is current.
 
 ## Saved progress
 
 * v8 keeps the same localStorage key as v4 through v7: `celpip-coach-v4` (schema 4). Nothing is renamed, so scores, drafts and history still load.
-* Starting this plan moves older day-completion flags into `planArchive`. They stay on the device and do not count toward the 18 days. `activePlan` is `clb12-18-2026-12`.
+* Starting this plan moves older day-completion flags into `planArchive`. They stay on the device and do not count toward the 12 days. `activePlan` stays `clb12-18-2026-12`, so completion flags already stored by date for December 12 to 19 still count. Scores, drafts and other saved fields are not reset.
 * The grammar lesson adds `lessonGrammarCompletions` (starts at 0 when missing) and `lessonsTouched.4`. Drafts, scores, streak and the other fields stay as they are.
 * `seenV5` is still the one-time "New look" toast from v5.
 * The v2/v3 migration is still there: on a first run with no v4 data it copies progress from `celpip-email-coach-v1`

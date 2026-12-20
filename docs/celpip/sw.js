@@ -2,7 +2,7 @@
    Scope is this folder only (the script directory). Requests outside /celpip/ are never
    cached or claimed, so the rest of the portfolio is untouched.
    Bump CACHE when shipping a change so installed copies pick up the new files. */
-const CACHE = "celpip-email-coach-v9";
+const CACHE = "celpip-email-coach-v10";
 const SCOPE_URL = new URL("./", self.location);
 
 function inScope(url) {
