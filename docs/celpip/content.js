@@ -1,7 +1,7 @@
 /* CELPIP Coach · content
    Personal practice content for Afolabi (Oakville, ON). Plain warm language, no em dashes.
    Study target is CLB 12 in Listening, Reading, Writing and Speaking.
-   The 18-day plan runs 2026-12-12 through 2026-12-29. The CELPIP General test is 2026-12-30.
+   The 12-day plan runs 2026-12-12 through 2026-12-23. The CELPIP General test is 2026-12-24.
    Model answers are strong samples kept between 150 and 200 words (body, without the subject line). */
 "use strict";
 
@@ -11,8 +11,8 @@ const LEARNER = {
   city: "Oakville, Ontario",
   target: 12,
   challengeStart: "2026-12-12",
-  challengeEnd: "2026-12-29",
-  testDate: "2026-12-30",
+  challengeEnd: "2026-12-23",
+  testDate: "2026-12-24",
 };
 
 /* ---------- Task 1 · email prompts (27 minutes, 150 to 200 words) ---------- */
