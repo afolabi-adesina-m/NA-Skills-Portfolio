@@ -7,6 +7,14 @@
 const TIP_SOURCES = {
   speakTemplates: { id: "LGfXP7I8lpI", title: "CELPIP 2026 Speaking Templates: Parts 1 to 8. All Words and Phrases!" },
   speakAll: { id: "km2Q3Bs2qYs", title: "CELPIP Speaking Tasks 1-8: Complete Templates, Tips, Do's and Don'ts!" },
+  speakSamples12: { id: "18rJc1mEXUk", title: "12 Pts CELPIP Speaking Samples! Follow This Format! Can You Take Like This?" },
+  pass2026: { id: "Edf7PW8Dvas", title: "How To Pass CELPIP in 2026? Everything You Need To Know in 12 Minutes!" },
+  pelumiListen: { ch: "pelumi", id: "UUbWq3esEa0", title: "Score HIGH in CELPIP Listening | Mock Test, Note-Taking & Strategy Explained" },
+  pelumiRead: { ch: "pelumi", id: "qt5NXO8YYek", title: "Get a High Score in CELPIP Reading | Practice Questions & Proven Strategies" },
+  pelumiRead2: { ch: "pelumi", id: "87wmifw1AU8", title: "CELPIP Reading Part 2: Practice Questions & Tips for Success" },
+  pelumiWrite: { ch: "pelumi", id: "UQMz-0vyKhQ", title: "Get a High Score in CELPIP Writing | Sample Answers & Test Day Strategies" },
+  pelumiIdeas: { ch: "pelumi", id: "Ms1qC2E5wU8", title: "How To Develop Ideas for CELPIP Speaking & Writing" },
+  pelumiSpeak: { ch: "pelumi", id: "UpE5v64pnlw", title: "How to Pass CELPIP Speaking Test | 8 Tasks Explained + Score 12 Guide" },
   writeAll: { id: "5sH3fGh1mw4", title: "The BEST CELPIP Writing Explanation! Task 1 & 2. All Strategies!" },
   writeDemo: { id: "5E6b-iSIIiM", title: "CELPIP 9-10 Writing in Under 15 Minutes! Practical Demonstration! 9+ Checklist Included!" },
   writeWords: { id: "3lKRF2f9GXY", title: "These 10 CELPIP Words Will Give You a 10+ in Writing!" },
@@ -47,13 +55,14 @@ const CHANNELS = {
   expressprep: { name: "Teacher Mike - ExpressPrep", short: "ExpressPrep", url: "https://www.youtube.com/channel/UCjq6zNqRQSjhR3Ix6peDjdA" },
   careeraxis: { name: "CareerAxis", short: "CareerAxis", url: "https://www.youtube.com/@careeraxis" },
   phoenix: { name: "Phoenix Celpip", short: "Phoenix", url: "https://www.youtube.com/@phoenixcelpip" },
+  pelumi: { name: "Pelumi Agboola", short: "Pelumi", url: "https://www.youtube.com/@PelumiAgboola" },
 };
 /* Popular videos from the channel, for the credits panel (view counts as seen on Nov 1, 2026) */
 const CHANNEL_POPULAR = [
   { id: "km2Q3Bs2qYs", title: "CELPIP Speaking Tasks 1-8: Complete Templates, Tips, Do's and Don'ts!", views: "486K" },
   { id: "5E6b-iSIIiM", title: "CELPIP 9-10 Writing in Under 15 Minutes! Practical Demonstration!", views: "343K" },
   { id: "6WW_Msk5geA", title: "CELPIP Reading: All Strategies A to Z in 1 hour (Parts 1 to 4)", views: "312K" },
-  { id: "18rJc1mEXUk", title: "12 Pts CELPIP Speaking Samples! Follow This Format!", views: "246K" },
+  { id: "18rJc1mEXUk", title: "12 Pts CELPIP Speaking Samples! Follow This Format! Can You Take Like This?", views: "246K" },
   { id: "5sH3fGh1mw4", title: "The BEST CELPIP Writing Explanation! Task 1 & 2", views: "157K" },
   { id: "lnYUy4lJtXU", title: "Complete CELPIP Writing Task 1 & 2 Structure With Breakdown", views: "144K" },
   { id: "3lKRF2f9GXY", title: "These 10 CELPIP Words Will Give You a 10+ in Writing!", views: "116K" },
@@ -519,3 +528,71 @@ const SECTIONS = [
     checks: ["I greeted in the right way", "I described the scene in a clear order", "I added how I feel about it", "I ended in the way the task asked", "I finished before time ran out"],
   },
 ];
+
+/* Friend videos to watch once on the matching Tips tab. A video already cited by a tip is not listed again. */
+const SECTION_WATCH = {
+  listening: [
+    { src: "pass2026", note: "A 12 minute overview of reading, writing, listening and speaking for 2026." },
+    { src: "pelumiListen", note: "A mock of all six listening parts, plus note taking and test day tips." },
+  ],
+  reading: [
+    { src: "pass2026", note: "A 12 minute overview of reading, writing, listening and speaking for 2026." },
+    { src: "pelumiRead", note: "A walk through all four reading parts, with practice questions and test day tips." },
+    { src: "pelumiRead2", note: "Reading Task 2 practice: how to use a diagram with the message." },
+  ],
+  writing1: [
+    { src: "pass2026", note: "A 12 minute overview of reading, writing, listening and speaking for 2026." },
+    { src: "pelumiWrite", note: "Writing Task 1 and Task 2 structure, sample answers, and test day tips." },
+    { src: "pelumiIdeas", note: "How to build ideas for speaking and writing when your mind goes blank." },
+  ],
+  writing2: [
+    { src: "pass2026", note: "A 12 minute overview of reading, writing, listening and speaking for 2026." },
+    { src: "pelumiWrite", note: "Writing Task 1 and Task 2 structure, sample answers, and test day tips." },
+    { src: "pelumiIdeas", note: "How to build ideas for speaking and writing when your mind goes blank." },
+  ],
+  speaking1: [
+    { src: "speakAll", note: "Templates, tips, and what to do or avoid on Speaking Tasks 1 to 8." },
+    { src: "speakSamples12", note: "Exam room tips, then sample answers for Speaking Tasks 1 to 4." },
+    { src: "pass2026", note: "A 12 minute overview of reading, writing, listening and speaking for 2026." },
+    { src: "pelumiSpeak", note: "All eight speaking tasks, with sample answers and test day tips." },
+    { src: "pelumiIdeas", note: "How to build ideas for speaking and writing when your mind goes blank." },
+  ],
+  speaking2: [
+    { src: "speakAll", note: "Templates, tips, and what to do or avoid on Speaking Tasks 1 to 8." },
+    { src: "speakSamples12", note: "Exam room tips, then sample answers for Speaking Tasks 1 to 4." },
+    { src: "pass2026", note: "A 12 minute overview of reading, writing, listening and speaking for 2026." },
+    { src: "pelumiSpeak", note: "All eight speaking tasks, with sample answers and test day tips." },
+  ],
+  speaking3: [
+    { src: "speakAll", note: "Templates, tips, and what to do or avoid on Speaking Tasks 1 to 8." },
+    { src: "speakSamples12", note: "Exam room tips, then sample answers for Speaking Tasks 1 to 4." },
+    { src: "pass2026", note: "A 12 minute overview of reading, writing, listening and speaking for 2026." },
+    { src: "pelumiSpeak", note: "All eight speaking tasks, with sample answers and test day tips." },
+  ],
+  speaking4: [
+    { src: "speakAll", note: "Templates, tips, and what to do or avoid on Speaking Tasks 1 to 8." },
+    { src: "speakSamples12", note: "Exam room tips, then sample answers for Speaking Tasks 1 to 4." },
+    { src: "pass2026", note: "A 12 minute overview of reading, writing, listening and speaking for 2026." },
+    { src: "pelumiSpeak", note: "All eight speaking tasks, with sample answers and test day tips." },
+  ],
+  speaking5: [
+    { src: "speakAll", note: "Templates, tips, and what to do or avoid on Speaking Tasks 1 to 8." },
+    { src: "pass2026", note: "A 12 minute overview of reading, writing, listening and speaking for 2026." },
+    { src: "pelumiSpeak", note: "All eight speaking tasks, with sample answers and test day tips." },
+  ],
+  speaking6: [
+    { src: "speakAll", note: "Templates, tips, and what to do or avoid on Speaking Tasks 1 to 8." },
+    { src: "pass2026", note: "A 12 minute overview of reading, writing, listening and speaking for 2026." },
+    { src: "pelumiSpeak", note: "All eight speaking tasks, with sample answers and test day tips." },
+  ],
+  speaking7: [
+    { src: "speakAll", note: "Templates, tips, and what to do or avoid on Speaking Tasks 1 to 8." },
+    { src: "pass2026", note: "A 12 minute overview of reading, writing, listening and speaking for 2026." },
+    { src: "pelumiSpeak", note: "All eight speaking tasks, with sample answers and test day tips." },
+  ],
+  speaking8: [
+    { src: "speakAll", note: "Templates, tips, and what to do or avoid on Speaking Tasks 1 to 8." },
+    { src: "pass2026", note: "A 12 minute overview of reading, writing, listening and speaking for 2026." },
+    { src: "pelumiSpeak", note: "All eight speaking tasks, with sample answers and test day tips." },
+  ],
+};

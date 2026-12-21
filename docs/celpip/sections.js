@@ -200,25 +200,68 @@ const Sections = (() => {
   const chanLink = (c) => `<a href="${c.url}" target="_blank" rel="noopener noreferrer">${esc(c.name)}</a>`;
   function tipsTab() {
     const s = cur.s;
-    const used = [...new Set(s.tips.filter((t) => t.src).map((t) => t.src))];
+    const watch = (typeof SECTION_WATCH !== "undefined" && SECTION_WATCH[s.id]) || [];
+    const used = [...new Set([
+      ...watch.map((w) => w.src),
+      ...s.tips.filter((t) => t.src).map((t) => t.src),
+    ])];
     const chans = [...new Set(used.map(chanOf))];
     const chanText = chans.length > 1
       ? `${chans.slice(0, -1).map(chanLink).join(", ")} and ${chanLink(chans[chans.length - 1])}`
       : chans.map(chanLink).join("");
+    /* First appearance of a video on this page keeps the watch link. Later ones point back. */
+    const seen = new Map();
+    const firstWatch = (videoId, href, label, chipHtml) => {
+      const first = seen.get(videoId);
+      if (first) return `<a class="src-dup" href="${first.href}" data-jump="${first.href.slice(1)}">Duplicate: same video as ${esc(first.label)}, watch once</a>`;
+      seen.set(videoId, { href, label });
+      return chipHtml;
+    };
+    const watchHtml = watch.length ? `<div class="panel watch-panel" id="watch-list"><h3>Videos to watch</h3>
+      <p class="muted small">Watch each video once. If the same video appears again on this page, it is marked as a duplicate.</p>
+      <ul class="watch-list">${watch.map((w) => {
+        const src = TIP_SOURCES[w.src];
+        const chan = chanOf(w.src);
+        const chip = firstWatch(src.id, `#watch-${w.src}`, "the watch list",
+          `<a class="src-chip" href="${ytUrl(src.id)}" target="_blank" rel="noopener noreferrer" aria-label="Open video by ${esc(chan.name)}: ${esc(src.title)}">${UI.icon("external")}<span><b class="src-ch">${esc(chan.short)}</b> · ${esc(src.title)}</span></a>`);
+        return `<li id="watch-${esc(w.src)}">${chip}<p class="watch-note">${esc(w.note)}</p></li>`;
+      }).join("")}</ul></div>` : "";
     $("sec-body").innerHTML = `
-      ${UI.strip("info", `Many tips here are paraphrased from free YouTube videos by ${chanText || "several coaches"}. They are coaches' advice, not official CELPIP rules, and coaches do not always agree. Tap a video tag to watch the source.`)}
+      ${UI.strip("info", `Many tips here are paraphrased from free YouTube videos by ${chanText || "several coaches"}. They are coaches' advice, not official CELPIP rules, and coaches do not always agree. Tap a video tag to watch the source. If the same video appears again, it is marked as a duplicate. Watch each video once.`)}
+      ${watchHtml}
       <ul class="tip-list">${s.tips.map((t, i) => {
+        const n = i + 1;
         const src = t.src ? TIP_SOURCES[t.src] : null;
         const chan = t.src ? chanOf(t.src) : null;
-        return `<li class="panel tip"><span class="tip-n">${i + 1}</span><div class="tip-main"><p>${esc(t.t)}</p>
-        ${src ? `<a class="src-chip" href="${ytUrl(src.id)}" target="_blank" rel="noopener noreferrer" aria-label="Open video by ${esc(chan.name)}: ${esc(src.title)}">${UI.icon("external")}<span><b class="src-ch">${esc(chan.short)}</b> · ${esc(src.title)}</span></a>` : `<span class="src-own">Study habit, not from a video</span>`}</div></li>`;
+        const tag = src
+          ? firstWatch(src.id, `#tip-${n}`, `tip ${n}`,
+            `<a class="src-chip" href="${ytUrl(src.id)}" target="_blank" rel="noopener noreferrer" aria-label="Open video by ${esc(chan.name)}: ${esc(src.title)}">${UI.icon("external")}<span><b class="src-ch">${esc(chan.short)}</b> · ${esc(src.title)}</span></a>`)
+          : `<span class="src-own">Study habit, not from a video</span>`;
+        return `<li class="panel tip" id="tip-${n}"><span class="tip-n">${n}</span><div class="tip-main"><p>${esc(t.t)}</p>
+        ${tag}</div></li>`;
       }).join("")}</ul>
       <details class="panel credits"><summary>Credits and more videos</summary>
         ${chans.length ? `<p>Channels used on this page: ${chanText}. Some of these channels also sell courses or books. This app does not use or copy any of that paid material.</p>` : ""}
-        ${used.length ? `<p class="panel-eyebrow">Videos used on this page</p><ul class="credit-list">${used.map((k) => `<li><a href="${ytUrl(TIP_SOURCES[k].id)}" target="_blank" rel="noopener noreferrer">${esc(TIP_SOURCES[k].title)}</a> <span class="muted">${esc(chanOf(k).short)}</span></li>`).join("")}</ul>` : ""}
+        ${used.length ? `<p class="panel-eyebrow">Videos used on this page</p><ul class="credit-list">${used.map((k) => {
+          const src = TIP_SOURCES[k];
+          const link = firstWatch(src.id, `#used-${k}`, "Videos used on this page",
+            `<a href="${ytUrl(src.id)}" target="_blank" rel="noopener noreferrer">${esc(src.title)}</a>`);
+          const title = seen.get(src.id) && seen.get(src.id).href !== `#used-${k}` ? `<span class="credit-title">${esc(src.title)}</span> ` : "";
+          return `<li id="used-${esc(k)}">${title}${link} <span class="muted">${esc(chanOf(k).short)}</span></li>`;
+        }).join("")}</ul>` : ""}
         <p class="panel-eyebrow">Popular on ${esc(CHANNELS.hzad.short)}</p>
-        <ul class="credit-list">${CHANNEL_POPULAR.map((v) => `<li><a href="${ytUrl(v.id)}" target="_blank" rel="noopener noreferrer">${esc(v.title)}</a> <span class="muted">${v.views} views</span></li>`).join("")}</ul>
+        <ul class="credit-list">${CHANNEL_POPULAR.map((v) => {
+          const link = firstWatch(v.id, `#popular-${v.id}`, "Popular",
+            `<a href="${ytUrl(v.id)}" target="_blank" rel="noopener noreferrer">${esc(v.title)}</a>`);
+          const title = seen.get(v.id) && seen.get(v.id).href !== `#popular-${v.id}` ? `<span class="credit-title">${esc(v.title)}</span> ` : "";
+          return `<li id="popular-${esc(v.id)}">${title}${link} <span class="muted">${v.views} views</span></li>`;
+        }).join("")}</ul>
       </details>`;
+    $("sec-body").querySelectorAll("a.src-dup").forEach((a) => a.addEventListener("click", (e) => {
+      e.preventDefault();
+      const el = document.getElementById(a.dataset.jump);
+      if (el) el.scrollIntoView({ block: "start" });
+    }));
     UI.setFooter([
       { id: "btn-tips-lesson", label: "Lesson", type: "default", onClick: () => setTab("lesson") },
       { id: "btn-tips-practice", label: "Start practice", type: "emph", onClick: () => setTab("practice") },

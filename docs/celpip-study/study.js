@@ -77,6 +77,20 @@
     });
   }
 
+  /* First video link on this page stays a watch link. Later copies point back to it. */
+  var seenYt = {};
+  Array.prototype.forEach.call(document.querySelectorAll("a[data-yt]"), function (a) {
+    var id = a.getAttribute("data-yt");
+    if (!seenYt[id]) { seenYt[id] = a; return; }
+    var first = seenYt[id];
+    var label = first.getAttribute("data-yt-label") || "the first link";
+    var dup = document.createElement("a");
+    dup.className = "yt-dup";
+    dup.href = "#" + (first.closest("li") && first.closest("li").id ? first.closest("li").id : first.id);
+    dup.textContent = "Duplicate: same video as " + label + ", watch once";
+    a.replaceWith(dup);
+  });
+
   /* Reveals for study-only blocks (home.js covers labels, stats, task rows and headings). */
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce || !("IntersectionObserver" in window)) return;

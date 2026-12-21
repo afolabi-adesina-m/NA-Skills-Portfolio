@@ -21,7 +21,8 @@ Content, games, the draft checker, the calendar, the phrase bank and saved progr
 * **Tips** are paraphrased from free YouTube videos by HZad Education - Coaching Central, E2 CELPIP, Teacher Mike (ExpressPrep), CareerAxis and Phoenix Celpip. Each tip is tagged with its channel and video. They are coaches' advice, not official CELPIP rules, and coaches do not always agree (the tips say so where it matters). A tip with no video tag is a study habit written for this app. The Credits box lists the channels and videos used on that page, plus popular HZad videos. Sources live in `sections-data.js` (`TIP_SOURCES` and `CHANNELS`); a source with no `ch` field counts as HZad. December 2026 added about 85 tips from 19 videos.
 * New files: `sections-data.js` (lessons, tips, prompts, drills, credits) and `sections.js` (menu and section pages). New routes: `#/menu`, `#/menu/<skill>`, `#/section/<id>/<tab>`.
 * New saved fields in the same `celpip-coach-v4` key: `sections` (practice log and lesson flag per section) and `sectionLast`. Nothing existing is renamed.
-* Service worker cache for that tips update was `celpip-email-coach-v8`. The current cache is `celpip-email-coach-v10`.
+* Service worker cache for that tips update was `celpip-email-coach-v8`. The current cache is `celpip-email-coach-v11`.
+* On a Tips tab, the first time a video appears it keeps the normal watch link. Later appearances of the same video on that page are labelled as a duplicate and point back to the first appearance, so each video is watched once. Friend videos that were missing or unused sit in a short Videos to watch list on the matching Tips tabs. Pelumi Agboola videos were not cited by Coach tips before this change. A short set of his full CELPIP lessons now sits in that same watch list.
 
 ## How it is laid out
 
@@ -77,10 +78,10 @@ icons/          app icons
 
 ## Offline cache and updates
 
-* `sw.js` uses cache `celpip-email-coach-v10`, scope `./` (only the celpip folder).
+* `sw.js` uses cache `celpip-email-coach-v11`, scope `./` (only the celpip folder).
 * It calls `skipWaiting()` and `clients.claim()`, and removes older `celpip-email-coach-*` caches.
 * Files come cache-first, so HTML, CSS and JS always match one version.
-* **To ship a change:** edit the files, then bump `CACHE` in `sw.js` (for example to `celpip-email-coach-v11`).
+* **To ship a change:** edit the files, then bump `CACHE` in `sw.js` (for example to `celpip-email-coach-v12`).
   Open pages will show "Update available, tap to refresh".
 * The first visit after a new cache goes live may still show the previous version for one load while the new worker installs. The next load is current.
 
