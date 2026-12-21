@@ -139,6 +139,18 @@ body.study { background: var(--paper); }
 .band-dark .tips li::marker, .band-dark .tips-src a { color: var(--sap-light); }
 .band-dark .tips-src { color: #9aa7b3; }
 
+/* Videos to watch, one list per skill. Later repeats on this page are marked as duplicates. */
+.watch-box { margin: 20px 0 0; }
+.watch-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.watch-list li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.watch-list li:last-child { border-bottom: 0; }
+.watch-list a { color: var(--sap-deep); font-weight: 600; }
+.watch-list span { display: block; margin-top: 4px; font-size: 0.88rem; color: var(--ink-soft); line-height: 1.45; }
+.watch-list .yt-dup { display: inline-block; margin-top: 2px; font-size: 0.88rem; font-weight: 600; color: var(--ink-soft); }
+.band-dark .watch-list li { border-bottom-color: var(--line-dark); }
+.band-dark .watch-list a { color: var(--sap-light); }
+.band-dark .watch-list span, .band-dark .watch-list .yt-dup { color: #9aa7b3; }
+
 /* Mock test matrix */
 .mx-hint { display: none; margin: 0 0 8px; font-size: 0.8rem; color: var(--ink-soft); }
 .mx-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
